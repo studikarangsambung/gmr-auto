@@ -1,4 +1,4 @@
-# GMR Auto — laporan pasar otomatis ke Telegram + dashboard (tanpa laptop)
+﻿# GMR Auto â€” laporan pasar otomatis ke Telegram + dashboard (tanpa laptop)
 
 Berjalan 24/7 di **GitHub Actions** (gratis). Dashboard di **GitHub Pages**. Laptop boleh mati.
 
@@ -29,7 +29,7 @@ Dashboard: `https://<USERNAME>.github.io/gmr-auto/`
 | `send.yml` | 07:00 & 19:30 WIB setiap hari | kirim Telegram + update dashboard |
 | `refresh.yml` | tiap 30 mnt (Sen-Jum), tiap 3 jam (Sab-Min) | update dashboard saja |
 
-Ubah jam di `.github/workflows/send.yml` (cron memakai UTC; WIB = UTC+7). GitHub bisa menunda jadwal beberapa menit.
+Ubah jam di `.github/workflows/send.yml` (cron = UTC, WIB = UTC+7). Cron GitHub itu *best-effort*: menit :00/:30 paling padat dan bisa telat 30-60 mnt, jadi dipasang di menit sepi (:47, :17) agar laporan tiba mendekati 07:00 & 19:30 WIB. Untuk presisi ketat perlu server sendiri.
 
 ## Sumber data (gratis)
 | Data | Sumber | Catatan |
@@ -54,3 +54,4 @@ python app.py            # dashboard interaktif di http://127.0.0.1:8000
 python run_once.py --dry # cetak pesan tanpa kirim
 python run_once.py --send
 ```
+

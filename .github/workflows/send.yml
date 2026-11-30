@@ -2,9 +2,10 @@ name: GMR - Kirim laporan Telegram
 
 on:
   schedule:
-    # GitHub cron memakai UTC. 00:00 UTC = 07:00 WIB, 12:30 UTC = 19:30 WIB (setiap hari)
-    - cron: "0 0 * * *"
-    - cron: "30 12 * * *"
+    # GitHub cron = UTC & best-effort: menit :00/:30 paling padat (sering telat 30-60 mnt).
+    # Dipasang menit "sepi" ~13 mnt lebih awal agar laporan tiba mendekati 07:00 & 19:30 WIB.
+    - cron: "47 23 * * *"   # ~06:47 WIB -> tiba sekitar 07:00 WIB
+    - cron: "17 12 * * *"   # ~19:17 WIB -> tiba sekitar 19:30 WIB
   workflow_dispatch: # tombol manual "Run workflow"
 
 permissions:

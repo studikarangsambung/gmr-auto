@@ -2,10 +2,10 @@ name: GMR - Refresh dashboard (tanpa kirim)
 
 on:
   schedule:
-    # tiap 30 menit pada hari kerja (UTC). GitHub bisa menunda jadwal beberapa menit.
-    - cron: "*/30 * * * 1-5"
+    # tiap 30 menit (menit sepi, bukan :00/:30) pada hari kerja (UTC). Best-effort, bisa telat.
+    - cron: "11,41 * * * 1-5"
     # akhir pekan: tiap 3 jam (kripto tetap bergerak)
-    - cron: "0 */3 * * 0,6"
+    - cron: "23 */3 * * 0,6"
   workflow_dispatch:
 
 permissions:
