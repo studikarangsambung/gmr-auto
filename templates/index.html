@@ -20,6 +20,7 @@
   button.sec{background:#30363d}button:disabled{opacity:.5;cursor:wait}
   ul{margin:0;padding-left:18px}li{margin:4px 0}a{color:#58a6ff;text-decoration:none}
   #msg{font-size:12px}
+  #wa{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace,Consolas,monospace;margin:0}
 </style>
 </head>
 <body>
@@ -38,7 +39,7 @@
   <section class="card"><h2>US Equities</h2><table id="t-us"></table></section>
   <section class="card"><h2>Pasar Regional</h2><table id="t-asia"></table></section>
   <section class="card"><h2>Crypto</h2><table id="t-cr"></table></section>
-  <section class="card"><h2>Rantai Sentimen (Sebab ➔ Dampak)</h2><ul id="chains"></ul></section>
+  <section class="card" style="grid-column:1/-1"><h2>Broadcast WhatsApp (Sebab ➔ Akibat) <button class="sec" id="btnCopy" style="float:right;padding:3px 10px">Salin</button></h2><pre id="wa"></pre></section>
   <section class="card"><h2>Kalender Ekonomi (WIB)</h2><ul id="cal"></ul></section>
   <section class="card"><h2>Headline</h2><ul id="news"></ul></section>
   <section class="card"><h2>Jadwal Kirim Telegram</h2><div id="sched" class="mut"></div></section>
@@ -75,7 +76,7 @@ function render(r){
   $('t-asia').innerHTML = row('Nikkei',q.nikkei,0)+row('Hang Seng',q.hsi,0)+row('STI',q.sti,0)+row('IHSG',q.ihsg,0);
   $('t-cr').innerHTML = row('BTC',q.btc,0,'$')+row('ETH',q.eth,2,'$')+row('SOL',q.sol,2,'$')+
     `<tr><td>Fear &amp; Greed</td><td>${r.fng.ok? r.fng.value+' ('+r.fng.label+')':'n/a'}</td></tr>`;
-  $('chains').replaceChildren(...r.chains.map(c=>{const li=document.createElement('li');li.textContent=c;return li;}));
+  $('wa').textContent = r.broadcast.wa;
   $('cal').replaceChildren(...(r.calendar.length? r.calendar : [{when:'',ccy:'',impact:'',event:'Tidak ada event high-impact mendatang',forecast:'',previous:''}]).map(c=>{
     const li=document.createElement('li'); const ic=c.impact==='High'?'🔴 ':c.impact==='Medium'?'🟠 ':'';
     li.textContent = ic+c.when+(c.ccy?' ['+c.ccy+'] ':' ')+c.event+((c.forecast||c.previous)?' (est '+c.forecast+', prev '+c.previous+')':''); return li;}));
@@ -92,6 +93,7 @@ async function status(){
   $('sched').innerHTML = `Telegram: <b>${s.telegram_configured?'terkonfigurasi':'BELUM dikonfigurasi (.env)'}</b><br>Jam kirim: ${s.schedule.times.join(', ')} (${s.schedule.timezone}, ${s.schedule.days})<br>Berikutnya:<br>${next}<br>Terakhir: ${s.last_send.at? s.last_send.at+' — '+(s.last_send.result.ok?'sukses':'gagal: '+s.last_send.result.error):'belum ada'}`;
 }
 $('btnRefresh').onclick = () => load(true);
+$('btnCopy').onclick = async () => { await navigator.clipboard.writeText($('wa').textContent); $('btnCopy').textContent='Tersalin ✓'; setTimeout(()=>$('btnCopy').textContent='Salin',1500); };
 $('btnSend').onclick = async () => {
   const b = $('btnSend'); b.disabled = true; $('msg').textContent = 'mengirim…';
   const key = sessionStorage.getItem('adminKey') || '';
