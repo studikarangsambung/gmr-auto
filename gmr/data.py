@@ -1,96 +1,152 @@
-"""Live market data fetchers.
+"""Live market data fetchers for GMR-AUTO.
 
-Sources (all free, no API key):
-  * Yahoo Finance chart endpoint  -> indices, FX, commodities, crypto, stocks
-  * alternative.me                -> Crypto Fear & Greed Index
-  * Public RSS feeds              -> headlines
+Sources:
+  * Yahoo Finance chart endpoint -> indices, mega-AI, 8 US sector ETFs, FX, yields, commodities, regional
+  * CoinGecko markets API        -> 24/7 live top-15 crypto prices, 24h % and 7d %
+  * alternative.me               -> Crypto Fear & Greed Index (7-day series)
+  * FRED API                     -> IMF monthly coal & CPO, Fed target rate, CPI YoY, Core PCE YoY
+  * Fair Economy JSON            -> Economic calendar (WIB, cached 1h on disk)
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
+import statistics
 import time
-import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
-HEADERS = {"User-Agent": "Mozilla/5.0"}
-YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
-STALE_AFTER = 5 * 24 * 3600  # quote older than 5 days is flagged stale
-FX_SYMBOLS = {"IDR=X", "DX-Y.NYB"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
+COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets"
+FNG_URL = "https://api.alternative.me/fng/?limit=7"
+FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
+FF_URLS = [
+    "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
+    "https://nfs.faireconomy.media/ff_calendar_nextweek.json",
+]
 
-# key -> (yahoo symbol, label)
+STALE_AFTER = 5 * 24 * 3600
+FX_SYMBOLS = {"IDR=X", "DX-Y.NYB", "JPY=X", "MYR=X"}
+CACHE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".cache")
+CAL_TTL = 3600
+RELEVANT_CCY = {"USD", "JPY", "EUR", "GBP", "CNY", "All"}
+
+STABLE_OR_WRAPPED = {
+    "usdt", "usdc", "dai", "usds", "fdusd", "tusd", "usde", "pyusd",
+    "steth", "wsteth", "wbtc", "weth", "bsc-usd", "weeth", "cbbtc",
+}
+
+# key -> (yahoo symbol, display label)
 SYMBOLS = {
+    # US Equities & Mega-AI
     "spx": ("^GSPC", "S&P 500"),
     "ndx": ("^IXIC", "Nasdaq Comp"),
     "dji": ("^DJI", "Dow Jones"),
+    "nvda": ("NVDA", "Nvidia"),
+    "ant": ("ANT", "Anthropic"),
+    "aapl": ("AAPL", "Apple"),
+    "msft": ("MSFT", "Microsoft"),
+    "amzn": ("AMZN", "Amazon"),
+    "googl": ("GOOGL", "Alphabet"),
+    "meta": ("META", "Meta"),
+    "tsla": ("TSLA", "Tesla"),
+    "amd": ("AMD", "AMD"),
+    "mu": ("MU", "Micron"),
+    "avgo": ("AVGO", "Broadcom"),
+    # US Sector ETFs
+    "xlk": ("XLK", "Technology"),
+    "xlf": ("XLF", "Financials"),
+    "xlv": ("XLV", "Healthcare"),
+    "xle": ("XLE", "Energy"),
+    "xlp": ("XLP", "Consumer Def"),
+    "xly": ("XLY", "Consumer Cyc"),
+    "xli": ("XLI", "Industrials"),
+    "xlc": ("XLC", "Comm Services"),
+    # FX, Risk & Rates
     "vix": ("^VIX", "VIX"),
     "dxy": ("DX-Y.NYB", "DXY"),
     "us10y": ("^TNX", "US10Y"),
+    "us2y": ("2YY=F", "US2Y"),
     "usdidr": ("IDR=X", "USD/IDR"),
+    "usdjpy": ("JPY=X", "USD/JPY"),
+    "usdmyr": ("MYR=X", "USD/MYR"),
+    # Commodities (Coal & CPO fetched via FRED monthly)
     "brent": ("BZ=F", "Brent"),
     "wti": ("CL=F", "WTI"),
     "gold": ("GC=F", "Emas"),
     "copper": ("HG=F", "Tembaga"),
+    # Regional Equities
     "nikkei": ("^N225", "Nikkei"),
     "hsi": ("^HSI", "Hang Seng"),
     "sti": ("^STI", "STI"),
     "ihsg": ("^JKSE", "IHSG"),
+    # Crypto baseline (updated 24/7 via CoinGecko when available)
     "btc": ("BTC-USD", "Bitcoin"),
     "eth": ("ETH-USD", "Ethereum"),
     "sol": ("SOL-USD", "Solana"),
-    "nvda": ("NVDA", "Nvidia"),
-    "ant": ("ANT", "Anthropic"),
 }
 
-NEWS_FEEDS = [
-    ("CNBC", "https://www.cnbc.com/id/100003114/device/rss/rss.html"),
-    ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
-]
+SECTOR_KEYS = ("xlk", "xlf", "xlv", "xle", "xlp", "xly", "xli", "xlc")
 
 
 def fetch_quote(symbol: str) -> dict:
-    """Price + daily change. Daily change = last price vs previous session close
-    (closes[-2]); chartPreviousClose is NOT used because with range=5d it refers
-    to the close *before* the 5-day window."""
+    """Fetch 1-month daily bars from Yahoo Finance and compute 1D, 5D, 20D changes + volatility."""
     try:
         r = requests.get(
-            YAHOO.format(symbol),
-            params={"interval": "1d", "range": "5d"},
+            YAHOO_URL.format(symbol),
+            params={"interval": "1d", "range": "1mo"},
             headers=HEADERS,
             timeout=15,
         )
         r.raise_for_status()
         res = r.json()["chart"]["result"][0]
         meta = res["meta"]
-        closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
+        raw_closes = res["indicators"]["quote"][0].get("close") or []
+        closes = [float(c) for c in raw_closes if c is not None and float(c) > 0]
         if symbol in FX_SYMBOLS and len(closes) >= 3:
-            # Yahoo FX daily bars occasionally contain glitch values (seen: IDR=X 17,708
-            # vs ~18,250). Drop bars >2% away from the median before taking the prior close.
             med = sorted(closes)[len(closes) // 2]
-            closes = [c for c in closes if abs(c / med - 1) <= 0.02]
+            filtered = [c for c in closes if abs(c / med - 1.0) <= 0.03]
+            if len(filtered) >= 2:
+                closes = filtered
+
         price = float(meta["regularMarketPrice"])
-        prev = float(closes[-2]) if len(closes) >= 2 else None
+        prev = float(closes[-2]) if len(closes) >= 2 else (
+            float(meta["chartPreviousClose"]) if meta.get("chartPreviousClose") else None
+        )
+        ref_5d = float(closes[-6]) if len(closes) >= 6 else (float(closes[0]) if len(closes) >= 2 else None)
+        ref_20d = float(closes[0]) if len(closes) >= 10 else None
+
+        vol_20d = None
+        if len(closes) >= 5:
+            rets = [(closes[i] / closes[i - 1] - 1.0) * 100.0 for i in range(1, len(closes))]
+            if len(rets) >= 3:
+                vol_20d = round(statistics.stdev(rets), 3)
+
         ts = int(meta.get("regularMarketTime", 0))
-        out = {
+        return {
             "ok": True,
             "price": price,
             "prev": prev,
             "chg": (price - prev) if prev else None,
-            "pct": ((price / prev - 1) * 100) if prev else None,
+            "pct": ((price / prev - 1.0) * 100.0) if prev else None,
+            "pct_5d": ((price / ref_5d - 1.0) * 100.0) if ref_5d else None,
+            "pct_20d": ((price / ref_20d - 1.0) * 100.0) if ref_20d else None,
+            "vol_20d": vol_20d,
             "ts": ts,
             "stale": (time.time() - ts) > STALE_AFTER if ts else True,
+            "source": "Yahoo Finance",
         }
-        return out
-    except Exception as exc:  # network / schema errors must never crash a report
-        return {"ok": False, "error": str(exc)[:120]}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:120], "source": "Yahoo Finance"}
 
 
 def fetch_all_quotes() -> dict:
     keys = list(SYMBOLS)
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    with ThreadPoolExecutor(max_workers=12) as pool:
         results = list(pool.map(lambda k: fetch_quote(SYMBOLS[k][0]), keys))
     out = {}
     for k, res in zip(keys, results):
@@ -100,118 +156,238 @@ def fetch_all_quotes() -> dict:
     return out
 
 
+def fetch_crypto_markets() -> dict:
+    """Fetch 24/7 live crypto top-15 movers from CoinGecko (excluding stablecoins/wrapped)."""
+    try:
+        r = requests.get(
+            COINGECKO_URL,
+            params={
+                "vs_currency": "usd",
+                "order": "market_cap_desc",
+                "per_page": 25,
+                "page": 1,
+                "price_change_percentage": "24h,7d",
+            },
+            headers=HEADERS,
+            timeout=15,
+        )
+        r.raise_for_status()
+        rows = []
+        for item in r.json():
+            cid = (item.get("id") or "").lower()
+            sym = (item.get("symbol") or "").lower()
+            if cid in STABLE_OR_WRAPPED or sym in STABLE_OR_WRAPPED:
+                continue
+            price = item.get("current_price")
+            if price is None:
+                continue
+            rows.append({
+                "id": cid,
+                "symbol": sym.upper(),
+                "name": item.get("name", sym.upper()),
+                "price": float(price),
+                "pct_24h": float(item.get("price_change_percentage_24h") or 0.0),
+                "pct_7d": float(item.get("price_change_percentage_7d_in_currency") or 0.0),
+                "mcap": float(item.get("market_cap") or 0.0),
+                "vol": float(item.get("total_volume") or 0.0),
+            })
+            if len(rows) >= 15:
+                break
+        return {"ok": True, "coins": rows, "source": "CoinGecko"}
+    except Exception as exc:
+        return {"ok": False, "coins": [], "error": str(exc)[:120], "source": "CoinGecko"}
+
+
+def apply_crypto_overlay(quotes: dict, crypto_markets: dict) -> None:
+    """Refresh BTC/ETH/SOL quotes with 24/7 CoinGecko figures while retaining 20D volatility."""
+    if not crypto_markets.get("ok"):
+        return
+    by_sym = {c["symbol"]: c for c in crypto_markets.get("coins", [])}
+    for k, sym in (("btc", "BTC"), ("eth", "ETH"), ("sol", "SOL")):
+        cg = by_sym.get(sym)
+        if not cg:
+            continue
+        q = quotes.get(k) or {"label": sym, "symbol": f"{sym}-USD"}
+        price = cg["price"]
+        pct24 = cg["pct_24h"]
+        prev = price / (1.0 + pct24 / 100.0) if (1.0 + pct24 / 100.0) > 0 else q.get("prev")
+        q.update({
+            "ok": True,
+            "price": price,
+            "prev": prev,
+            "chg": (price - prev) if prev else None,
+            "pct": pct24,
+            "pct_5d": cg["pct_7d"],
+            "ts": int(time.time()),
+            "stale": False,
+            "source": "CoinGecko",
+        })
+        quotes[k] = q
+
+
 def fetch_fng() -> dict:
     try:
-        r = requests.get("https://api.alternative.me/fng/?limit=2", timeout=15)
+        r = requests.get(FNG_URL, timeout=15)
         r.raise_for_status()
         data = r.json()["data"]
+        vals = [int(d["value"]) for d in data]
         return {
             "ok": True,
-            "value": int(data[0]["value"]),
+            "value": vals[0],
             "label": data[0]["value_classification"],
-            "prev": int(data[1]["value"]) if len(data) > 1 else None,
+            "prev": vals[1] if len(vals) > 1 else None,
+            "avg_7d": round(sum(vals) / len(vals), 1),
+            "history": vals,
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:120]}
 
 
-def fetch_news(per_feed: int = 5) -> list[dict]:
-    items: list[dict] = []
-    for source, url in NEWS_FEEDS:
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=15)
-            r.raise_for_status()
-            root = ET.fromstring(r.content)
-            for it in root.iter("item"):
-                title = (it.findtext("title") or "").strip()
-                link = (it.findtext("link") or "").strip()
-                if title:
-                    items.append({"source": source, "title": title, "link": link})
-                if sum(1 for i in items if i["source"] == source) >= per_feed:
-                    break
-        except Exception:
-            continue  # a dead feed just yields fewer headlines
-    return items
-
-
-# ---------------------------------------------------------------------------
-# Coal & CPO: no free *daily* feed exists. FRED republishes the IMF monthly
-# commodity prices (official, free, needs a free FRED_API_KEY).
-# ---------------------------------------------------------------------------
-FRED_MONTHLY = {
-    "coal": ("PCOALAUUSDM", "Batubara (Australia)"),
-    "cpo": ("PPOILUSDM", "CPO / Palm Oil"),
-}
-
-
-def fetch_fred_monthly(series_id: str) -> dict:
+def _fetch_fred_obs(series_id: str, limit: int = 15) -> list[tuple[str, float]]:
     key = os.getenv("FRED_API_KEY")
     if not key:
-        return {"ok": False, "error": "FRED_API_KEY belum diisi"}
+        raise RuntimeError("FRED_API_KEY belum diisi")
+    r = requests.get(
+        FRED_URL,
+        params={
+            "series_id": series_id,
+            "api_key": key,
+            "file_type": "json",
+            "sort_order": "desc",
+            "limit": limit,
+        },
+        timeout=20,
+    )
+    r.raise_for_status()
+    return [(o["date"], float(o["value"])) for o in r.json()["observations"] if o["value"] not in (".", "")]
+
+
+def _fred_monthly_series(series_id: str, label: str) -> dict:
     try:
-        r = requests.get(
-            "https://api.stlouisfed.org/fred/series/observations",
-            params={"series_id": series_id, "api_key": key, "file_type": "json", "sort_order": "desc", "limit": 6},
-            timeout=20,
-        )
-        r.raise_for_status()
-        obs = [(o["date"], float(o["value"])) for o in r.json()["observations"] if o["value"] not in (".", "")]
+        obs = _fetch_fred_obs(series_id, limit=6)
         (d0, v0), (_, v1) = obs[0], obs[1]
-        return {"ok": True, "price": v0, "prev": v1, "pct": (v0 / v1 - 1) * 100, "date": d0}
+        return {
+            "ok": True,
+            "label": label,
+            "symbol": series_id,
+            "price": v0,
+            "prev": v1,
+            "pct": (v0 / v1 - 1.0) * 100.0,
+            "date": d0,
+        }
     except Exception as exc:
-        return {"ok": False, "error": str(exc)[:120]}
+        return {"ok": False, "label": label, "symbol": series_id, "error": str(exc)[:120]}
 
 
-def fetch_monthly_commodities() -> dict:
-    out = {}
-    for k, (sid, label) in FRED_MONTHLY.items():
-        res = fetch_fred_monthly(sid)
-        res["label"] = label
-        res["symbol"] = sid
-        out[k] = res
-    return out
+def _fred_yoy_series(series_id: str, label: str) -> dict:
+    try:
+        obs = _fetch_fred_obs(series_id, limit=16)
+        if len(obs) < 14:
+            raise ValueError("observasi YoY tidak cukup")
+        d0, v0 = obs[0]
+        _, v12 = obs[12]
+        _, v1_prev = obs[1]
+        _, v13 = obs[13]
+        yoy = (v0 / v12 - 1.0) * 100.0
+        prev_yoy = (v1_prev / v13 - 1.0) * 100.0
+        return {
+            "ok": True,
+            "label": label,
+            "symbol": series_id,
+            "yoy": round(yoy, 2),
+            "prev_yoy": round(prev_yoy, 2),
+            "date": d0,
+        }
+    except Exception as exc:
+        return {"ok": False, "label": label, "symbol": series_id, "error": str(exc)[:120]}
 
 
-# ---------------------------------------------------------------------------
-# Economic calendar: Forex Factory / Fair Economy public JSON (no key).
-# Rate limit is strict (~2 requests / 5 min / IP) -> cache for 1 hour on disk.
-# Covers USD/EUR/GBP/JPY/CNY etc. It does NOT list Indonesian (BI/BPS) events.
-# ---------------------------------------------------------------------------
-FF_URLS = [
-    "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
-    "https://nfs.faireconomy.media/ff_calendar_nextweek.json",
-]
-CACHE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".cache")
-CAL_TTL = 3600
-RELEVANT_CCY = {"USD", "CNY", "EUR", "GBP", "JPY", "All"}  # skip CAD/AUD/CHF/NZD noise
+def _fred_latest_rate(series_id: str, label: str) -> dict:
+    try:
+        obs = _fetch_fred_obs(series_id, limit=5)
+        d0, v0 = obs[0]
+        return {"ok": True, "label": label, "symbol": series_id, "value": v0, "date": d0}
+    except Exception as exc:
+        return {"ok": False, "label": label, "symbol": series_id, "error": str(exc)[:120]}
+
+
+def fetch_fred_data() -> dict:
+    """Fetch IMF monthly commodities + US official macro benchmarks from FRED."""
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        f_coal = pool.submit(_fred_monthly_series, "PCOALAUUSDM", "Batubara (Australia)")
+        f_cpo = pool.submit(_fred_monthly_series, "PPOILUSDM", "CPO / Palm Oil")
+        f_fed = pool.submit(_fred_latest_rate, "DFEDTARU", "Fed Funds Target Upper")
+        f_cpi = pool.submit(_fred_yoy_series, "CPIAUCSL", "US CPI YoY")
+        f_pce = pool.submit(_fred_yoy_series, "PCEPILFE", "US Core PCE YoY")
+        return {
+            "coal": f_coal.result(),
+            "cpo": f_cpo.result(),
+            "fed_rate": f_fed.result(),
+            "cpi_yoy": f_cpi.result(),
+            "core_pce_yoy": f_pce.result(),
+        }
+
+
+def compute_derived_metrics(quotes: dict, fred: dict) -> dict:
+    wti = quotes.get("wti") or {}
+    coal = (fred or {}).get("coal") or {}
+    energy_spread = None
+    if wti.get("ok") and coal.get("ok") and coal["price"] > 0 and wti["price"] > 0:
+        cur_ln = math.log(wti["price"] / coal["price"])
+        prev_ln = (
+            math.log(wti["prev"] / coal["prev"])
+            if wti.get("prev") and coal.get("prev") and wti["prev"] > 0 and coal["prev"] > 0
+            else None
+        )
+        energy_spread = {
+            "ok": True,
+            "value": round(cur_ln, 3),
+            "delta_pct": round((cur_ln - prev_ln) * 100.0, 2) if prev_ln is not None else None,
+        }
+
+    us10y = quotes.get("us10y") or {}
+    us2y = quotes.get("us2y") or {}
+    us_2s10s_bps = None
+    if us10y.get("ok") and us2y.get("ok"):
+        us_2s10s_bps = round((us10y["price"] - us2y["price"]) * 100.0, 1)
+
+    return {"energy_spread": energy_spread, "us_2s10s_bps": us_2s10s_bps}
 
 
 def _load_calendar_raw() -> list[dict]:
     path = os.path.join(CACHE_DIR, "calendar.json")
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < CAL_TTL:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
     raw: list[dict] = []
     for url in FF_URLS:
         try:
             r = requests.get(url, headers=HEADERS, timeout=20)
             r.raise_for_status()
-            raw += r.json()
+            data = r.json()
+            if isinstance(data, list):
+                raw += data
         except Exception:
-            continue  # rate-limit page / next week not published yet
+            continue
     if raw:
         os.makedirs(CACHE_DIR, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(raw, f)
         return raw
-    if os.path.exists(path):  # stale cache beats nothing
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return []
     return []
 
 
-def fetch_calendar(tz, limit: int = 12) -> list[dict]:
-    now = dt.datetime.now(tz)
+def fetch_calendar(tz, limit: int = 14) -> list[dict]:
+    now = dt.datetime.now(tz) - dt.timedelta(hours=2)
     events = []
     for e in _load_calendar_raw():
         try:
@@ -221,17 +397,15 @@ def fetch_calendar(tz, limit: int = 12) -> list[dict]:
         impact, ccy = e.get("impact"), e.get("country", "")
         if when < now:
             continue
-        if impact == "High" and ccy in RELEVANT_CCY or (impact == "Medium" and ccy in ("USD", "CNY", "All")):
-            events.append(
-                {
-                    "when": when.strftime("%a %d %b %H:%M"),
-                    "ts": when.isoformat(timespec="minutes"),
-                    "ccy": ccy,
-                    "impact": impact,
-                    "event": e.get("title", ""),
-                    "forecast": e.get("forecast", ""),
-                    "previous": e.get("previous", ""),
-                }
-            )
+        if (impact == "High" and ccy in RELEVANT_CCY) or (impact == "Medium" and ccy in ("USD", "JPY", "CNY", "All")):
+            events.append({
+                "when": when.strftime("%a %d %b %H:%M"),
+                "ts": when.isoformat(timespec="minutes"),
+                "ccy": ccy,
+                "impact": impact,
+                "event": e.get("title", ""),
+                "forecast": e.get("forecast", ""),
+                "previous": e.get("previous", ""),
+            })
     events.sort(key=lambda x: x["ts"])
     return events[:limit]

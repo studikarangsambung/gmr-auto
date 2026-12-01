@@ -1,11 +1,11 @@
-name: GMR - Refresh dashboard (tanpa kirim)
+name: GMR - Refresh Dashboard & Berita Live
 
 on:
   schedule:
-    # tiap 30 menit (menit sepi, bukan :00/:30) pada hari kerja (UTC). Best-effort, bisa telat.
-    - cron: "11,41 * * * 1-5"
-    # akhir pekan: tiap 3 jam (kripto tetap bergerak)
-    - cron: "23 */3 * * 0,6"
+    # Tiap 30 menit pada hari kerja (menit sepi agar minim delay GitHub Actions)
+    - cron: "7,37 * * * 1-5"
+    # Akhir pekan: tiap 2 jam (pasar kripto & berita tetap berjalan 24/7)
+    - cron: "19 */2 * * 0,6"
   workflow_dispatch:
 
 permissions:
@@ -30,15 +30,17 @@ jobs:
 
       - run: pip install -r requirements-ci.txt
 
-      - name: Bangun laporan & perbarui docs/
+      - name: Bangun laporan live & perbarui docs/
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
           TIMEZONE: Asia/Jakarta
         run: python run_once.py
 
-      - name: Commit docs/ (jika berubah)
+      - name: Commit & push docs/ jika ada perubahan
         run: |
           git config user.name "gmr-bot"
           git config user.email "gmr-bot@users.noreply.github.com"
           git add docs
-          git diff --cached --quiet || (git commit -m "chore: refresh dashboard $(date -u +%FT%TZ)" && git pull --rebase && git push)
+          git diff --cached --quiet || (git commit -m "chore: refresh live report $(date -u +%FT%TZ)" && git pull --rebase && git push)

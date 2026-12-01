@@ -1,12 +1,11 @@
-name: GMR - Kirim laporan Telegram
+name: GMR - Kirim Laporan Telegram
 
 on:
   schedule:
-    # GitHub cron = UTC & best-effort: menit :00/:30 paling padat (sering telat 30-60 mnt).
-    # Dipasang menit "sepi" ~13 mnt lebih awal agar laporan tiba mendekati 07:00 & 19:30 WIB.
-    - cron: "47 23 * * *"   # ~06:47 WIB -> tiba sekitar 07:00 WIB
-    - cron: "17 12 * * *"   # ~19:17 WIB -> tiba sekitar 19:30 WIB
-  workflow_dispatch: # tombol manual "Run workflow"
+    # Menit off-peak UTC agar tiba mendekati 07:00 WIB & 19:30 WIB
+    - cron: "47 23 * * *"
+    - cron: "17 12 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -30,15 +29,18 @@ jobs:
 
       - run: pip install -r requirements-ci.txt
 
-      - name: Bangun laporan, kirim ke Telegram, perbarui docs/
+      - name: Bangun laporan live, perbarui docs/, & kirim ke Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
           TIMEZONE: Asia/Jakarta
+          SEND_WA_COPY: "1"
         run: python run_once.py --send
 
-      - name: Commit docs/ (jika berubah)
+      - name: Commit & push docs/ jika ada perubahan
         run: |
           git config user.name "gmr-bot"
           git config user.email "gmr-bot@users.noreply.github.com"

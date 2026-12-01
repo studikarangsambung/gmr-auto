@@ -1,57 +1,46 @@
-﻿# GMR Auto â€” laporan pasar otomatis ke Telegram + dashboard (tanpa laptop)
+# GMR-AUTO — Global Market Review, Causal News Engine & Telegram Bot
 
-Berjalan 24/7 di **GitHub Actions** (gratis). Dashboard di **GitHub Pages**. Laptop boleh mati.
+Platform otomatis riset makro lintas aset (setara format `GMR_24Nov2026.md`) yang menggabungkan data pasar *live*, agregator berita finansial multi-sumber, mesin kausalitas **SEBAB ➔ DAMPAK**, perhitungan **Indeks Kuantitatif RORO**, pengiriman otomatis ke **Telegram**, serta **Web Dashboard & Terminal Berita Live** di GitHub Pages.
 
-## Deploy (sekali saja, ~5 menit)
+- **Live Web Dashboard:** https://studikarangsambung.github.io/gmr-auto/
+- **JSON Endpoints:** `report.json`, `news.json`, dan `GMR_latest.md`
 
-1. Buat repo **public** baru di GitHub (Pages gratis hanya untuk repo public), mis. `gmr-auto`.
-2. Push folder ini:
-   ```powershell
-   cd gmr-auto
-   git remote add origin https://github.com/<USERNAME>/gmr-auto.git
-   git branch -M main
-   git push -u origin main
-   ```
-3. Repo -> **Settings -> Secrets and variables -> Actions -> New repository secret**, tambahkan:
-   | Nama | Isi |
-   |---|---|
-   | `TELEGRAM_BOT_TOKEN` | token bot dari @BotFather |
-   | `TELEGRAM_CHAT_ID` | chat id tujuan |
-   | `FRED_API_KEY` | key gratis dari fred.stlouisfed.org (untuk batubara & CPO) |
-4. Repo -> **Settings -> Pages** -> Source: *Deploy from a branch* -> Branch `main`, folder `/docs`.
-5. Repo -> **Actions** -> pilih *GMR - Kirim laporan Telegram* -> **Run workflow** untuk uji pertama.
+## Arsitektur & Sumber Data
 
-Dashboard: `https://<USERNAME>.github.io/gmr-auto/`
+1. **Market Data (`gmr/data.py`)**
+   - **Yahoo Finance:** Indeks AS (`^GSPC`, `^IXIC`, `^DJI`), Volatilitas (`^VIX`), Dolar & Kurs (`DX-Y.NYB`, `IDR=X`, `JPY=X`, `MYR=X`), Imbal Hasil Obligasi (`^TNX`, `2YY=F`), Komoditas (`BZ=F`, `CL=F`, `GC=F`, `HG=F`), Bursa Regional (`^N225`, `^HSI`, `^STI`, `^JKSE`), Mega-AI (`NVDA`, `ANT`, `AAPL`, `MSFT`, `AMZN`, `GOOGL`, `META`, `TSLA`, `AMD`, `MU`, `AVGO`), dan 8 Sector ETF (`XLK`, `XLF`, `XLV`, `XLE`, `XLP`, `XLY`, `XLI`, `XLC`).
+   - **CoinGecko & Alternative.me:** Harga kripto 24/7 (`BTC`, `ETH`, `SOL`, Top 15 non-stablecoin) serta *Crypto Fear & Greed Index*.
+   - **FRED API:** Batubara Australia (`PCOALAUUSDM`), CPO (`PPOILUSDM`), Fed Funds Target (`DFEDTARU`), CPI YoY (`CPIAUCSL`), dan Core PCE YoY (`PCEPILFE`).
+   - **Kalender Ekonomi:** Jadwal rilis High/Medium Impact dalam zona waktu WIB (`Asia/Jakarta`).
+2. **Causal News Engine (`gmr/news.py`)**
+   - Mengambil berita real-time dari **Finnhub**, **NewsAPI**, dan **7 RSS Feed Terverifikasi** (`CNBC Markets`, `CNBC World`, `MarketWatch`, `CoinDesk`, `Google News Macro`, `Google News Indonesia`, `CNBC Indonesia`).
+   - Mendeteksi 18+ pemicu kausal makro (misal: *BOJ menaikkan suku bunga -> Yen Carry Trade unwind -> BTC & Nasdaq tertekan [BEARISH]*, *The Fed Hawkish*, *Tarif Baru AS*, *Guncangan Minyak Hormuz*, *Outflow ETF Kripto*, *Kebijakan BI & MSCI Indonesia*) dan mengonfirmasinya dengan arah harga *live*.
+3. **RORO Index, Proyeksi & Narasi (`gmr/roro.py`, `gmr/projections.py`, `gmr/narrative.py`)**
+   - Menghitung Indeks RORO `[-100, +100]` dari 6 pilar terbobot.
+   - Menyusun matriks skenario, rentang proyeksi 1 pekan berbasis volatilitas 20 hari, laporan Markdown `GMR_latest.md`, serta siaran **MARKET FLASH ALERT** format Telegram & WhatsApp.
+4. **Otomasi GitHub Actions (`.github/workflows/`)**
+   - `refresh.yml`: Memperbarui dashboard web & berita otomatis setiap ~30 menit pada hari kerja (dan tiap 2 jam di akhir pekan).
+   - `send.yml`: Mengirim laporan lengkap ke Telegram pada jadwal pagi (~07:00 WIB) & malam (~19:30 WIB), atau manual via `workflow_dispatch`.
 
-## Jadwal (UTC di workflow, WIB di tabel)
-| Workflow | Waktu | Fungsi |
-|---|---|---|
-| `send.yml` | 07:00 & 19:30 WIB setiap hari | kirim Telegram + update dashboard |
-| `refresh.yml` | tiap 30 mnt (Sen-Jum), tiap 3 jam (Sab-Min) | update dashboard saja |
+## Menjalankan Secara Lokal
 
-Ubah jam di `.github/workflows/send.yml` (cron = UTC, WIB = UTC+7). Cron GitHub itu *best-effort*: menit :00/:30 paling padat dan bisa telat 30-60 mnt, jadi dipasang di menit sepi (:47, :17) agar laporan tiba mendekati 07:00 & 19:30 WIB. Untuk presisi ketat perlu server sendiri.
-
-## Sumber data (gratis)
-| Data | Sumber | Catatan |
-|---|---|---|
-| Indeks, FX, minyak, emas, tembaga, kripto, saham | Yahoo Finance chart API | tidak resmi, bisa berubah |
-| Fear & Greed | alternative.me | |
-| **Batubara & CPO** | **IMF via FRED** (`PCOALAUUSDM`, `PPOILUSDM`) | **bulanan**, bukan harga harian |
-| **Kalender ekonomi** | Forex Factory / Fair Economy JSON | minggu ini + depan; USD/CNY/EUR/GBP/JPY; cache 1 jam (rate limit ketat) |
-| Headline | RSS CNBC & CoinDesk | |
-
-## Batasan jujur
-- Tidak ada feed **gratis & harian** untuk Newcastle coal / FCPO Bursa Malaysia (sudah diuji Yahoo, Stooq, DBnomics). Data bulanan IMF adalah yang valid & gratis.
-- Kalender **tidak** memuat rilis Indonesia (BI/BPS). Tambahkan manual di `calendar.json`: `[{"date":"2026-12-01","time":"11:00","event":"Rilis Inflasi BPS"}]`.
-- RORO = heuristik rule-based (`gmr/roro.py`); rantai sebab-akibat dibuat dari template pergerakan harga.
-- Repo public: **jangan commit `.env`** (sudah di `.gitignore`). Secret hanya di GitHub Secrets.
-- Repo yang tidak aktif 60 hari bisa dinonaktifkan jadwalnya oleh GitHub; commit otomatis dashboard membantu menjaganya aktif.
-
-## Menjalankan lokal (opsional)
-```powershell
+```bash
 pip install -r requirements.txt
-python app.py            # dashboard interaktif di http://127.0.0.1:8000
-python run_once.py --dry # cetak pesan tanpa kirim
+cp .env.example .env   # isi API key Anda
+
+# Uji tanpa mengirim ke Telegram (membangun docs/ & mencetak pesan)
+python run_once.py --dry
+
+# Bangun laporan, perbarui docs/, dan kirim ke Telegram
 python run_once.py --send
 ```
 
+## GitHub Secrets yang Dibutuhkan
+
+Pastikan secret berikut terdaftar di *Repository Settings → Secrets and variables → Actions*:
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_CHAT_ID`
+- `FRED_API_KEY`
+- `FINNHUB_API_KEY`
+- `NEWS_API_KEY`
+- *(Opsional)* `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` untuk pengayaan narasi AI.
