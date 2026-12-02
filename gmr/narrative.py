@@ -205,22 +205,32 @@ def _chain_rates_fx(r: dict) -> dict | None:
 def _chain_oil(r: dict) -> dict | None:
     q, news = r["quotes"], r["news"]
     b = _p(q, "brent")
-    if b is None:
-        return None
     w = _p(q, "wti")
-    w_txt = f" WTI ${_px(q, 'wti'):.2f} ({_sg(w)})." if w is not None else ""
-    if b >= 0.8:
+    if b is None and w is None:
+        return None
+    # Guard against Brent front-month contract roll divergence (e.g. BZ=F rolls while WTI surges)
+    roll_note = ""
+    if b is not None and w is not None and b < -2.0 and w > 2.0:
+        eff_move = w
+        roll_note = " (Catatan: kontrak BZ=F sedang mengalami roll kontrak)."
+    else:
+        eff_move = b if b is not None else w
+    w_txt = f" WTI ${_px(q, 'wti'):.2f} ({_sg(w)}), Brent ${_px(q, 'brent'):.2f} ({_sg(b)})." if (w is not None and b is not None) else ""
+    if eff_move >= 0.8:
         hl = _find_headline(
             news,
-            [r"\boil\b", r"\bbrent\b", r"\bwti\b", r"\bopec\b", r"\bhormuz\b", r"\bcrude\b"],
+            [r"\boil\b", r"\bbrent\b", r"\bwti\b", r"\bopec\b", r"\bhormuz\b", r"\bcrude\b", r"\bmideast\b"],
             exclude=[r"glut", r"surplus", r"slump", r"plunge", r"tumble", r"drop"],
             prefer_rule_id="oil_supply_shock",
         )
         hl_txt = f" Headline: «{hl}»." if hl else ""
-        title = f"Minyak Brent Menguat ke ${_px(q, 'brent'):.2f}/bbl ({_sg(b)})"
-        cause = f"Kekhawatiran gangguan pasokan energi atau eskalasi geopolitik mendorong harga minyak naik.{w_txt}{hl_txt}"
+        title = (
+            f"Minyak Mentah Melonjak: WTI ${_px(q, 'wti'):.2f}/bbl ({_sg(w)})"
+            if roll_note else f"Minyak Brent Menguat ke ${_px(q, 'brent'):.2f}/bbl ({_sg(b)})"
+        )
+        cause = f"Kekhawatiran gangguan pasokan energi atau eskalasi geopolitik mendorong harga minyak naik.{w_txt}{roll_note}{hl_txt}"
         effect = "Risiko inflasi energi meningkat: menekan ekspektasi pelonggaran moneter namun menopang sektor migas."
-    elif b <= -0.8:
+    elif eff_move <= -0.8:
         hl = _find_headline(
             news,
             [r"\boil\b", r"\bbrent\b", r"\bwti\b", r"\bopec\b", r"\bcrude\b"],
@@ -237,7 +247,7 @@ def _chain_oil(r: dict) -> dict | None:
         title = f"Minyak Brent Stabil di ${_px(q, 'brent'):.2f}/bbl ({_sg(b)})"
         cause = f"Pasar energi berkonsolidasi menyeimbangkan prospek pasokan OPEC+ dan permintaan global.{w_txt}{hl_txt}"
         effect = "Dampak inflasi energi sementara netral bagi kebijakan bank sentral."
-    return {"rule_id": "core_oil", "sig": abs(_z(q, "brent") or 0), "title": title, "cause": cause, "effect": effect}
+    return {"rule_id": "core_oil", "sig": max(abs(_z(q, "brent") or 0), abs(_z(q, "wti") or 0)), "title": title, "cause": cause, "effect": effect}
 
 
 def _chain_gold(r: dict) -> dict | None:
@@ -477,7 +487,10 @@ def build_narrative(report: dict, tz) -> dict:
     # then always include all 6 core cross-asset chains (Equities, Rates, Oil, Gold, Crypto, Indonesia)
     chains: list[dict] = []
     for ev in events:
-        if ev["id"] in {"boj_hawkish", "boj_dovish", "fed_hawkish", "fed_dovish", "inflation_hot", "inflation_cool", "us_tariffs"}:
+        if ev["id"] in {
+            "boj_hawkish", "boj_dovish", "fed_hawkish", "fed_dovish",
+            "inflation_hot", "inflation_cool", "us_tariffs", "ism_jolts_strong", "yen_weakening_carry",
+        }:
             chains.append(_event_to_chain(ev))
             break
 

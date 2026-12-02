@@ -34,6 +34,7 @@ def publish_static(report: dict) -> None:
         "generated_wib": report["generated_wib"],
         "events": report.get("events", []),
         "news": report.get("news", []),
+        "finviz_board": report.get("finviz_board", {}),
     }
     with open(os.path.join(DOCS, "news.json"), "w", encoding="utf-8") as f:
         json.dump(news_payload, f, ensure_ascii=False)

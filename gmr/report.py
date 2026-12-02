@@ -59,7 +59,18 @@ def build_report() -> dict:
     fred = fetch_fred_data()
     derived = compute_derived_metrics(quotes, fred)
     calendar = fetch_calendar(tz)
-    news, events = fetch_news_and_events(quotes=quotes)
+    news, events, finviz_board = fetch_news_and_events(quotes=quotes)
+
+    def _sector_quad(p1: float | None, p5: float | None) -> str:
+        if p1 is None or p5 is None:
+            return "NEUTRAL"
+        if p1 >= 0 and p5 >= 0:
+            return "LEADING"
+        if p1 >= 0 and p5 < 0:
+            return "IMPROVING"
+        if p1 < 0 and p5 >= 0:
+            return "WEAKENING"
+        return "LAGGING"
 
     sectors = [
         {
@@ -69,10 +80,30 @@ def build_report() -> dict:
             "price": quotes[k].get("price"),
             "pct": quotes[k].get("pct"),
             "pct_5d": quotes[k].get("pct_5d"),
+            "quadrant": _sector_quad(quotes[k].get("pct"), quotes[k].get("pct_5d")),
         }
         for k in SECTOR_KEYS
         if (quotes.get(k) or {}).get("ok")
     ]
+
+    breadth_keys = (
+        "spx", "ndx", "dji", "nvda", "ant", "aapl", "msft", "amzn", "googl", "meta",
+        "tsla", "amd", "mu", "avgo", "xlk", "xlf", "xlv", "xle", "xlp", "xly", "xli",
+        "xlc", "nikkei", "hsi", "sti", "ihsg", "brent", "wti", "gold", "copper", "btc", "eth", "sol",
+    )
+    b_vals = [quotes[k] for k in breadth_keys if (quotes.get(k) or {}).get("ok") and quotes[k].get("pct") is not None]
+    b_up = sum(1 for q in b_vals if q["pct"] > 0.25)
+    b_down = sum(1 for q in b_vals if q["pct"] < -0.25)
+    b_flat = len(b_vals) - b_up - b_down
+    b_20 = [q for q in b_vals if q.get("pct_20d") is not None]
+    above_20d_pct = round(sum(1 for q in b_20 if q["pct_20d"] > 0) / len(b_20) * 100.0, 1) if b_20 else None
+    breadth = {
+        "total": len(b_vals),
+        "up": b_up,
+        "down": b_down,
+        "flat": b_flat,
+        "above_20d_pct": above_20d_pct,
+    }
 
     roro = compute_roro(quotes, fng, us_2s10s_bps=derived["us_2s10s_bps"])
     projections = build_projections(quotes, roro, events)
@@ -85,6 +116,7 @@ def build_report() -> dict:
         "dashboard_url": "https://studikarangsambung.github.io/gmr-auto/",
         "quotes": quotes,
         "sectors": sectors,
+        "breadth": breadth,
         "crypto_top": crypto_markets.get("coins", []),
         "fng": fng,
         "fred": fred,
@@ -93,6 +125,7 @@ def build_report() -> dict:
         "roro": roro,
         "news": news,
         "events": events,
+        "finviz_board": finviz_board,
         "calendar": calendar,
         "projections": projections,
         "scenarios": scenarios,

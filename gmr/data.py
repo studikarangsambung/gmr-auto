@@ -91,43 +91,66 @@ SYMBOLS = {
 }
 
 SECTOR_KEYS = ("xlk", "xlf", "xlv", "xle", "xlp", "xly", "xli", "xlc")
+PRIMARY_CHART_KEYS = {
+    "ihsg", "spx", "ndx", "dji", "vix", "dxy",
+    "us10y", "usdidr", "usdjpy", "brent", "gold", "btc",
+}
 
 
-def fetch_quote(symbol: str) -> dict:
-    """Fetch 1-month daily bars from Yahoo Finance and compute 1D, 5D, 20D changes + volatility."""
+def fetch_quote(symbol: str, include_history: bool = False) -> dict:
+    """Fetch 3-month daily bars from Yahoo Finance (~60 trading days) and compute 1D/5D/20D changes."""
     try:
         r = requests.get(
             YAHOO_URL.format(symbol),
-            params={"interval": "1d", "range": "1mo"},
+            params={"interval": "1d", "range": "3mo"},
             headers=HEADERS,
             timeout=15,
         )
         r.raise_for_status()
         res = r.json()["chart"]["result"][0]
         meta = res["meta"]
+        raw_ts = res.get("timestamp") or []
         raw_closes = res["indicators"]["quote"][0].get("close") or []
-        closes = [float(c) for c in raw_closes if c is not None and float(c) > 0]
-        if symbol in FX_SYMBOLS and len(closes) >= 3:
-            med = sorted(closes)[len(closes) // 2]
-            filtered = [c for c in closes if abs(c / med - 1.0) <= 0.03]
-            if len(filtered) >= 2:
-                closes = filtered
+        last_bar_is_none = bool(raw_closes) and (raw_closes[-1] is None)
+        pairs = [
+            (int(t), float(c))
+            for t, c in zip(raw_ts, raw_closes)
+            if t is not None and c is not None and float(c) > 0
+        ]
+        if not pairs and raw_closes:
+            pairs = [(0, float(c)) for c in raw_closes if c is not None and float(c) > 0]
 
+        if symbol in FX_SYMBOLS and len(pairs) >= 5:
+            cleaned = []
+            for idx, (t, c) in enumerate(pairs):
+                win = sorted(x for _, x in pairs[max(0, idx - 4) : min(len(pairs), idx + 5)])
+                local_med = win[len(win) // 2]
+                if abs(c / local_med - 1.0) <= 0.025:
+                    cleaned.append((t, c))
+            if len(cleaned) >= 3:
+                pairs = cleaned
+
+        closes = [c for _, c in pairs]
         price = float(meta["regularMarketPrice"])
-        prev = float(closes[-2]) if len(closes) >= 2 else (
-            float(meta["chartPreviousClose"]) if meta.get("chartPreviousClose") else None
-        )
-        ref_5d = float(closes[-6]) if len(closes) >= 6 else (float(closes[0]) if len(closes) >= 2 else None)
-        ref_20d = float(closes[0]) if len(closes) >= 10 else None
+        if last_bar_is_none and closes and abs(price / closes[-1] - 1.0) > 1e-6:
+            prev = float(closes[-1])
+            ref_5d = float(closes[-5]) if len(closes) >= 5 else float(closes[0])
+        else:
+            prev = float(closes[-2]) if len(closes) >= 2 else (
+                float(meta["chartPreviousClose"]) if meta.get("chartPreviousClose") else None
+            )
+            ref_5d = float(closes[-6]) if len(closes) >= 6 else (float(closes[0]) if len(closes) >= 2 else None)
+        ref_20d = float(closes[-21]) if len(closes) >= 21 else (float(closes[0]) if len(closes) >= 10 else None)
 
         vol_20d = None
-        if len(closes) >= 5:
-            rets = [(closes[i] / closes[i - 1] - 1.0) * 100.0 for i in range(1, len(closes))]
+        tail_closes = closes[-21:]
+        if len(tail_closes) >= 5:
+            rets = [(tail_closes[i] / tail_closes[i - 1] - 1.0) * 100.0 for i in range(1, len(tail_closes))]
             if len(rets) >= 3:
                 vol_20d = round(statistics.stdev(rets), 3)
 
         ts = int(meta.get("regularMarketTime", 0))
-        return {
+        out = {
             "ok": True,
             "price": price,
             "prev": prev,
@@ -140,6 +163,15 @@ def fetch_quote(symbol: str) -> dict:
             "stale": (time.time() - ts) > STALE_AFTER if ts else True,
             "source": "Yahoo Finance",
         }
+        if include_history and pairs:
+            out["history"] = [
+                {
+                    "date": dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d") if t else f"D{i}",
+                    "close": round(c, 4),
+                }
+                for i, (t, c) in enumerate(pairs[-60:])
+            ]
+        return out
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:120], "source": "Yahoo Finance"}
 
@@ -147,7 +179,7 @@ def fetch_quote(symbol: str) -> dict:
 def fetch_all_quotes() -> dict:
     keys = list(SYMBOLS)
     with ThreadPoolExecutor(max_workers=12) as pool:
-        results = list(pool.map(lambda k: fetch_quote(SYMBOLS[k][0]), keys))
+        results = list(pool.map(lambda k: fetch_quote(SYMBOLS[k][0], include_history=(k in PRIMARY_CHART_KEYS)), keys))
     out = {}
     for k, res in zip(keys, results):
         res["label"] = SYMBOLS[k][1]

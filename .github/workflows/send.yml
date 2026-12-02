@@ -3,8 +3,8 @@ name: GMR - Kirim Laporan Telegram
 on:
   schedule:
     # Menit off-peak UTC agar tiba mendekati 07:00 WIB & 19:30 WIB
-    - cron: "47 23 * * *"
-    - cron: "17 12 * * *"
+    - cron: "35 23 * * *"
+    - cron: "15 12 * * *"
   workflow_dispatch:
 
 permissions:

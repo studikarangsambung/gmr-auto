@@ -32,11 +32,11 @@ STI       : 4,999         (+0.20%) ▬
 IHSG      : 5,476         (+1.52%) ▲
 
 US Equities
-S&P 500   : 7,345         (+0.65%) ▲
-Nasdaq    : 24,479        (+1.45%) ▲
-Dow Jones : 50,824        (+0.10%) ▬
-NVDA      : $152.55       (+1.37%) ▲
-ANT       : $106.45       (+15.86%) ▲
+S&P 500   : 7,404         (+0.81%) ▲
+Nasdaq    : 24,800        (+1.31%) ▲
+Dow Jones : 50,935        (+0.22%) ▬
+NVDA      : $156.67       (+2.70%) ▲
+ANT       : $110.76       (+4.05%) ▲
 
 Crypto (24/7)
 BTC       : $61,249       (+3.32%) ▲
@@ -134,11 +134,9 @@ IHSG ditutup di 5,476 (+1.52%) dan kurs USD/IDR di Rp 18,365 (+0.08%). Arus asin
 
 | Waktu (WIB) | Wilayah | Agenda / Data Ekonomi | Perkiraan | Sebelumnya | Dampak |
 | :--- | :---: | :--- | :---: | :---: | :---: |
-| Tue 01 Dec 22:00 | USD | **ISM Manufacturing PMI** | 55.0 | 55.5 | Medium |
-| Tue 01 Dec 22:00 | USD | **JOLTS Job Openings** | 7.44M | 7.52M | Medium |
 | Thu 03 Dec 22:00 | USD | **ISM Services PMI** | 54.6 | 54.5 | Medium |
 | Fri 04 Dec 20:30 | USD | **Average Hourly Earnings m/m** | 0.3% | 0.4% | High |
-| Fri 04 Dec 20:30 | USD | **Non-Farm Employment Change** | 94K | 165K | High |
+| Fri 04 Dec 20:30 | USD | **Non-Farm Employment Change** | 92K | 165K | High |
 | Fri 04 Dec 20:30 | USD | **Unemployment Rate** | 4.1% | 4.1% | High |
 | Fri 04 Dec 22:00 | USD | **Prelim UoM Consumer Sentiment** | 53.4 | 51.0 | Medium |
 | Fri 04 Dec 22:00 | USD | **Prelim UoM Inflation Expectations** | - | 4.3% | Medium |
@@ -188,7 +186,7 @@ Narasi Utama: *Reli Sektor AI & Semikonduktor | Arus Masuk Institusional & Reli 
 • *Emas:* Pantau stabilisasi di atas $3,610 sebelum akumulasi bertahap.
 • *Kripto:* Pasang batas risiko di bawah $58,187 dan cermati berita likuiditas global (BOJ/Fed/ETF).
 • *Valas / IDR & IHSG:* Pantau arah DXY & imbal hasil US Treasury; perhatikan saham perbankan & komoditas.
-• *Agenda Penentu:* ISM Manufacturing PMI (Tue 01 Dec 22:00 WIB).
+• *Agenda Penentu:* ISM Services PMI (Thu 03 Dec 22:00 WIB).
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 _Data live: Yahoo Finance, CoinGecko, Finnhub, NewsAPI, FRED, RSS. Analisis kausal otomatis, bukan nasihat investasi._
 ```

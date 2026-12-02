@@ -2,10 +2,10 @@ name: GMR - Refresh Dashboard & Berita Live
 
 on:
   schedule:
-    # Tiap 30 menit pada hari kerja (menit sepi agar minim delay GitHub Actions)
-    - cron: "7,37 * * * 1-5"
-    # Akhir pekan: tiap 2 jam (pasar kripto & berita tetap berjalan 24/7)
-    - cron: "19 */2 * * 0,6"
+    # Setiap jam pada menit sepi (:13) di hari kerja agar tidak terkena throttling cron GitHub
+    - cron: "13 * * * 1-5"
+    # Akhir pekan: tiap 3 jam (pasar kripto & berita tetap berjalan 24/7)
+    - cron: "23 */3 * * 0,6"
   workflow_dispatch:
 
 permissions:

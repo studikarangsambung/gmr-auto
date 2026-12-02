@@ -20,11 +20,28 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from zoneinfo import ZoneInfo
 
 import requests
 
-HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 WIB = dt.timezone(dt.timedelta(hours=7))
+ET_TZ = ZoneInfo("America/New_York")
+
+FINVIZ_PUBLISHERS = (
+    "Bloomberg", "WSJ", "Reuters", "CNBC", "MarketWatch",
+    "Fox Business", "The New York Times", "Yahoo Finance", "Zero Hedge", "BBC",
+)
+FINVIZ_ROW_RE = re.compile(
+    r"trackAndOpenNews\(event,\s*'([^']+)',\s*'([^']+)'\).*?"
+    r'news_date-cell[^>]*>([^<]+)<.*?'
+    r'class="nn-tab-link"[^>]*>(.*?)</a>',
+    re.S,
+)
 
 RSS_FEEDS = [
     ("CNBC Markets", "https://www.cnbc.com/id/100003114/device/rss/rss.html", "macro"),
@@ -338,6 +355,40 @@ CAUSAL_RULES = [
         ],
         "confirm_checks": [("us10y", "<", 0)],
     },
+    {
+        "id": "ism_jolts_strong",
+        "category": "macro",
+        "label_id": "Ekonomi & Manufaktur AS Solid (ISM / JOLTS)",
+        "severity": 3,
+        "must_match_any": [r"\bism\b", r"\bjolts\b", r"job openings", r"manufacturing pmi", r"payrolls?"],
+        "context_match_any": [r"strong", r"beat", r"ris", r"expand", r"surge", r"jump", r"above", r"55\.4", r"7\.74", r"stabil"],
+        "exclude_any": [r"miss", r"slump", r"weak", r"contract"],
+        "cause_id": "Data manufaktur ISM / lowongan kerja JOLTS AS mencerminkan aktivitas ekonomi yang tetap ekspansif",
+        "mechanism_id": "Mendorong kenaikan yield US Treasury dan Dolar AS; saham siklikal/AI terbantu pertumbuhan, sementara emas & kripto tertekan suku bunga ketat",
+        "impacts": [
+            {"asset": "US10Y", "bias": "BULLISH", "note": "Imbal hasil obligasi AS terdorong naik"},
+            {"asset": "DXY", "bias": "BULLISH", "note": "Dolar AS menguat menopang sentimen hawkish"},
+            {"asset": "Emas", "bias": "BEARISH", "note": "Tekanan kenaikan yield & USD membatasi emas"},
+            {"asset": "BTC", "bias": "VOLATIL", "note": "Likuiditas ketat menantang aset berisiko"},
+        ],
+        "confirm_checks": [("us10y", ">", 0), ("dxy", ">", 0)],
+    },
+    {
+        "id": "yen_weakening_carry",
+        "category": "macro",
+        "label_id": "Pelemahan Yen & Risk-On Ekuitas Asia",
+        "severity": 2,
+        "must_match_any": [r"\byen\b", r"usd/jpy", r"\bjpy\b"],
+        "context_match_any": [r"weaken", r"falls?", r"slips?", r"drops?", r"advance", r"carry"],
+        "exclude_any": [r"surges?", r"strengthens?", r"jumps?"],
+        "cause_id": "Pelemahan Yen Jepang terhadap Dolar AS meredakan kekhawatiran pembongkaran carry trade",
+        "mechanism_id": "Likuiditas global lebih stabil menopang bursa Asia dan aset berisiko",
+        "impacts": [
+            {"asset": "Nikkei", "bias": "BULLISH", "note": "Saham eksportir Jepang menguat"},
+            {"asset": "USD/JPY", "bias": "BULLISH", "note": "Dolar menguat atas Yen"},
+        ],
+        "confirm_checks": [("usdjpy", ">", 0), ("nikkei", ">", 0)],
+    },
 ]
 
 
@@ -524,15 +575,96 @@ def _confirm_event(rule: dict, quotes: dict) -> str:
     return "CONFIRMED" if matched >= 1 else "DIVERGENT"
 
 
-def fetch_news_and_events(quotes: dict | None = None, max_items: int = 60) -> tuple[list[dict], list[dict]]:
-    """Fetch live news in parallel, deduplicate, tag causal impacts, and aggregate active macro events."""
+def _parse_finviz_ts(label: str) -> int:
+    s = (label or "").strip()
+    now_et = dt.datetime.now(ET_TZ)
+    try:
+        if re.match(r"^\d{1,2}:\d{2}(AM|PM)$", s, re.I):
+            t = dt.datetime.strptime(s.upper(), "%I:%M%p").time()
+            cand = dt.datetime.combine(now_et.date(), t, tzinfo=ET_TZ)
+            if cand > now_et + dt.timedelta(hours=2):
+                cand -= dt.timedelta(days=1)
+            return int(cand.timestamp())
+        if re.match(r"^[A-Za-z]{3}-\d{1,2}$", s):
+            d = dt.datetime.strptime(f"{s}-{now_et.year}", "%b-%d-%Y").date()
+            if d > now_et.date() + dt.timedelta(days=5):
+                d = d.replace(year=now_et.year - 1)
+            cand = dt.datetime.combine(d, dt.time(16, 0), tzinfo=ET_TZ)
+            return int(cand.timestamp())
+    except Exception:
+        pass
+    return int(time.time())
+
+
+def _fetch_finviz_v2(per_pub: int = 8) -> tuple[list[dict], dict[str, list[dict]]]:
+    """Fetch multi-publisher news grid from https://finviz.com/news?v=2 (fault-tolerant)."""
+    try:
+        r = requests.get("https://finviz.com/news?v=2", headers=HEADERS, timeout=15)
+        r.raise_for_status()
+        rows = FINVIZ_ROW_RE.findall(r.text)
+    except Exception:
+        return [], {}
+
+    allowed = set(FINVIZ_PUBLISHERS)
+    board: dict[str, list[dict]] = {p: [] for p in FINVIZ_PUBLISHERS}
+    articles: list[dict] = []
+    for pub, url, date_lbl, raw_title in rows:
+        pub_clean = _clean_text(pub)
+        if pub_clean not in allowed:
+            continue
+        title = _clean_text(raw_title)
+        if not title:
+            continue
+        ts = _parse_finviz_ts(date_lbl)
+        dt_wib = dt.datetime.fromtimestamp(ts, tz=WIB)
+        rule = _match_rule(title, "")
+        cat = rule["category"] if rule else ("equities" if pub_clean in {"MarketWatch", "WSJ", "Yahoo Finance"} else "macro")
+        causal = (
+            {
+                "rule_id": rule["id"],
+                "label": rule["label_id"],
+                "cause": rule["cause_id"],
+                "mechanism": rule["mechanism_id"],
+                "impacts": rule["impacts"],
+            }
+            if rule else None
+        )
+        if len(board[pub_clean]) < per_pub:
+            board[pub_clean].append({
+                "publisher": pub_clean,
+                "date_label": _clean_text(date_lbl),
+                "published_wib": dt_wib.strftime("%d %b %H:%M WIB"),
+                "title": title,
+                "link": url.strip(),
+                "causal": causal,
+            })
+        if len(board[pub_clean]) <= per_pub:
+            articles.append({
+                "source": f"Finviz ({pub_clean})",
+                "title": title,
+                "summary": "",
+                "link": url.strip(),
+                "ts": ts,
+                "category": cat,
+            })
+
+    board = {k: v for k, v in board.items() if v}
+    return articles, board
+
+
+def fetch_news_and_events(
+    quotes: dict | None = None,
+    max_items: int = 80,
+) -> tuple[list[dict], list[dict], dict[str, list[dict]]]:
+    """Fetch live news in parallel (Finviz v=2, Finnhub, NewsAPI, RSS), deduplicate, and tag causal impacts."""
     tasks = []
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    with ThreadPoolExecutor(max_workers=13) as pool:
+        f_finviz = pool.submit(_fetch_finviz_v2, 8)
         tasks.append(pool.submit(_fetch_finnhub, "general", 18))
-        tasks.append(pool.submit(_fetch_finnhub, "crypto", 12))
+        tasks.append(pool.submit(_fetch_finnhub, "crypto", 14))
         tasks.append(pool.submit(
             _fetch_newsapi,
-            '("Federal Reserve" OR "Bank of Japan" OR BOJ OR ECB OR inflation OR tariff OR OPEC OR Nvidia OR Anthropic OR Bitcoin)',
+            '("Federal Reserve" OR "Bank of Japan" OR BOJ OR ISM OR JOLTS OR inflation OR tariff OR OPEC OR Nvidia OR Bitcoin)',
             "en",
             "macro",
             18,
@@ -546,7 +678,8 @@ def fetch_news_and_events(quotes: dict | None = None, max_items: int = 60) -> tu
         ))
         for src, url, cat in RSS_FEEDS:
             tasks.append(pool.submit(_fetch_rss, src, url, cat, 10))
-        raw: list[dict] = []
+        fv_articles, finviz_board = f_finviz.result()
+        raw: list[dict] = list(fv_articles)
         for t in tasks:
             raw.extend(t.result())
 
@@ -603,7 +736,7 @@ def fetch_news_and_events(quotes: dict | None = None, max_items: int = 60) -> tu
         key=lambda e: (1 if e["status"] == "CONFIRMED" else 0, e["severity"], e["count"]),
         reverse=True,
     )
-    return articles, events
+    return articles, events, finviz_board
 
 
 def analyze_synthetic_headlines(headlines: list[dict], quotes: dict) -> tuple[list[dict], list[dict]]:
