@@ -58,7 +58,7 @@
   <section class="grid-bg border-b border-zinc-900">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div>
-        <p class="font-mono-code text-xs text-amber-500 uppercase tracking-widest mb-1.5">// 01 • GLOBAL MACRO, FINVIZ &amp; CAUSAL PULSE</p>
+        <p class="font-mono-code text-xs text-amber-500 uppercase tracking-widest mb-1.5">// 01 • OFFICIAL MACRO, LIQUIDITY &amp; CROSS-ASSET PULSE</p>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Ringkasan Pasar &amp; Sentimen Makro</h1>
         <p id="hero-brief" class="text-xs sm:text-sm text-zinc-400 mt-2 max-w-2xl">Memuat narasi lintas aset...</p>
       </div>
@@ -67,8 +67,8 @@
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>SERVER: <span id="last-updated" class="text-amber-400">Memuat...</span></span>
         </div>
-        <div class="font-mono-code text-[10px] text-zinc-500 flex items-center gap-3">
-          <span id="crypto-live-ts">Crypto 24/7: menyambung...</span>
+        <div class="font-mono-code text-[10px] text-zinc-500 flex flex-wrap items-center gap-3">
+          <span id="browser-live-ts">LIVE API: menyambung...</span>
           <span id="countdown">Sync: 60s</span>
           <span id="copy-toast" class="text-emerald-400 font-bold"></span>
         </div>
@@ -91,7 +91,7 @@
       <div class="mt-4 border border-zinc-800 bg-zinc-950 p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <span id="macro-chart-title" class="text-sm font-bold text-white">IHSG (^JKSE)</span>
+            <span id="macro-chart-title" class="text-sm font-bold text-white">S&amp;P 500 (^GSPC)</span>
             <span id="macro-chart-sub" class="ml-2 font-mono-code text-[11px] text-zinc-400">Riwayat Penutupan 60 Hari</span>
           </div>
           <div id="macro-chart-stats" class="font-mono-code text-xs text-zinc-300"></div>
@@ -102,12 +102,12 @@
       </div>
     </section>
 
-    <!-- 02. RORO REGIME & CROSS-ASSET BREADTH -->
+    <!-- 02. RORO REGIME, LIKUIDITAS RESMI FRED/ON-CHAIN & BREADTH -->
     <section class="border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
         <div>
-          <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500 mb-1">02. Rezim RORO &amp; Cross-Asset Breadth (Internal Strength)</h2>
-          <p class="text-xs text-zinc-400">Skor kuantitatif 6 pilar Risk-On/Risk-Off [-100..+100] &amp; distribusi aset naik/turun global.</p>
+          <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500 mb-1">02. Rezim RORO, Likuiditas Resmi (FRED / DeFiLlama) &amp; Breadth</h2>
+          <p class="text-xs text-zinc-400">Data terverifikasi St. Louis Fed, ECB Frankfurter, Alternative.me &amp; DeFiLlama Stablecoin Supply.</p>
         </div>
         <div class="font-mono-code text-xs text-zinc-300">
           Total Aset Dipindai: <span id="breadth-total" class="font-bold text-white">-</span>
@@ -122,27 +122,42 @@
         </div>
 
         <div class="border border-zinc-900 bg-black/60 p-3.5">
-          <div class="font-mono-code text-[10px] text-zinc-500 uppercase mb-1">Naik / Turun / Flat</div>
-          <div class="font-mono-code text-sm sm:text-base font-bold">
-            <span id="b-up" class="text-emerald-400">-</span>
-            <span class="text-zinc-600"> / </span>
-            <span id="b-down" class="text-rose-400">-</span>
-            <span class="text-zinc-600"> / </span>
-            <span id="b-flat" class="text-zinc-400">-</span>
+          <div class="font-mono-code text-[10px] text-zinc-500 uppercase mb-1">Fed Net Liquidity (FRED)</div>
+          <div id="fed-liq-val" class="font-mono-code text-base font-extrabold text-white">-</div>
+          <div id="fed-liq-sub" class="font-mono-code text-[10px] text-zinc-400 mt-0.5">-</div>
+        </div>
+
+        <div class="border border-zinc-900 bg-black/60 p-3.5">
+          <div class="font-mono-code text-[10px] text-zinc-500 uppercase mb-1">Real 10Y &amp; HY Spread</div>
+          <div id="credit-val" class="font-mono-code text-base font-bold text-white">-</div>
+          <div id="credit-sub" class="font-mono-code text-[10px] text-zinc-400 mt-0.5">-</div>
+        </div>
+
+        <div class="border border-zinc-900 bg-black/60 p-3.5">
+          <div class="font-mono-code text-[10px] text-zinc-500 uppercase mb-1">Stablecoin &amp; F&amp;G</div>
+          <div id="sc-val" class="font-mono-code text-base font-bold text-white">-</div>
+          <div id="sc-sub" class="font-mono-code text-[10px] text-amber-400 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        <div class="border border-zinc-900 bg-black/40 p-3 font-mono-code">
+          <div class="text-[10px] text-zinc-500 uppercase">Breadth Naik / Turun / Flat</div>
+          <div class="text-sm font-bold mt-0.5">
+            <span id="b-up" class="text-emerald-400">-</span> / <span id="b-down" class="text-rose-400">-</span> / <span id="b-flat" class="text-zinc-400">-</span>
           </div>
-          <div id="b-20d" class="font-mono-code text-[10px] text-zinc-500 mt-0.5">20H Positif: -</div>
         </div>
-
-        <div class="border border-zinc-900 bg-black/60 p-3.5">
-          <div class="font-mono-code text-[10px] text-zinc-500 uppercase mb-1">Crypto Fear &amp; Greed</div>
-          <div id="fng-val" class="font-mono-code text-base font-bold text-white">-</div>
-          <div id="fng-lbl" class="font-mono-code text-[10px] text-amber-400 mt-0.5">-</div>
+        <div class="border border-zinc-900 bg-black/40 p-3 font-mono-code">
+          <div class="text-[10px] text-zinc-500 uppercase">Aset 20H Positif</div>
+          <div id="b-20d" class="text-sm font-bold text-white mt-0.5">-</div>
         </div>
-
-        <div class="border border-zinc-900 bg-black/60 p-3.5">
-          <div class="font-mono-code text-[10px] text-zinc-500 uppercase mb-1">Makro FRED &amp; Spread</div>
-          <div id="macro-spread-val" class="font-mono-code text-sm font-bold text-white">-</div>
-          <div id="macro-spread-sub" class="font-mono-code text-[10px] text-zinc-400 mt-0.5">-</div>
+        <div class="border border-zinc-900 bg-black/40 p-3 font-mono-code">
+          <div class="text-[10px] text-zinc-500 uppercase">CPI / Core PCE / Unrate</div>
+          <div id="macro-inf" class="text-xs font-bold text-zinc-200 mt-1">-</div>
+        </div>
+        <div class="border border-zinc-900 bg-black/40 p-3 font-mono-code">
+          <div class="text-[10px] text-zinc-500 uppercase">ECB Ref &amp; Batubara/CPO</div>
+          <div id="ecb-comm" class="text-xs font-bold text-zinc-200 mt-1">-</div>
         </div>
       </div>
 
@@ -169,7 +184,7 @@
         <div class="border border-zinc-800 bg-zinc-950 p-4 sm:p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-mono-code text-xs uppercase tracking-wider text-amber-500">Top 15 Kripto (Live 24/7)</h3>
-            <span class="font-mono-code text-[10px] text-zinc-500">CoinGecko Direct Sync</span>
+            <span class="font-mono-code text-[10px] text-zinc-500">CoinGecko Direct API</span>
           </div>
           <div id="crypto-bars" class="space-y-2"></div>
         </div>
@@ -201,7 +216,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500 mb-1">04. Economic Calendar &amp; Scenario Matrix</h2>
-          <p class="text-xs text-zinc-400">Jadwal data makro kunci (WIB). Klik agenda untuk melihat detail ekspektasi &amp; matriks 3 skenario pasar.</p>
+          <p class="text-xs text-zinc-400">Jadwal rilis data makro (WIB). Klik agenda untuk rincian estimasi &amp; matriks 3 skenario.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]">
           <button onclick="setCalFilter('ALL')" id="cal-btn-ALL" class="px-2.5 py-1 border border-amber-500 bg-amber-500/15 text-amber-400">ALL</button>
@@ -245,45 +260,16 @@
       </div>
     </section>
 
-    <!-- 05. FINVIZ MULTI-PUBLISHER NEWS BOARD & TRANSMISI KAUSAL -->
-    <section class="border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500 mb-1">05. Finviz Multi-Source News &amp; Transmisi Kausal Makro</h2>
-          <p class="text-xs text-zinc-400">Gabungan live Finviz (Bloomberg, WSJ, Reuters, CNBC, MarketWatch), Finnhub, NewsAPI &amp; RSS Indonesia.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]">
-          <button onclick="setNewsView('finviz')" id="view-btn-finviz" class="px-2.5 py-1 border border-amber-500 bg-amber-500/15 text-amber-400">FINVIZ BOARD</button>
-          <button onclick="setNewsView('feed')" id="view-btn-feed" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">LIVE CAUSAL FEED</button>
-        </div>
-      </div>
-
-      <!-- Active Causal Drivers Bar -->
-      <div id="events-bar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5"></div>
-
-      <!-- Filter + Search Bar (shown in feed or filters Finviz too) -->
-      <div class="flex flex-wrap items-center gap-2 mb-4 font-mono-code text-[11px]">
-        <button onclick="setNewsCat('all')" id="cat-btn-all" class="px-2.5 py-1 border border-amber-500 bg-amber-500/15 text-amber-400">ALL</button>
-        <button onclick="setNewsCat('macro')" id="cat-btn-macro" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">MAKRO/FED/BOJ</button>
-        <button onclick="setNewsCat('equities')" id="cat-btn-equities" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">EKUITAS/AI</button>
-        <button onclick="setNewsCat('crypto')" id="cat-btn-crypto" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">KRIPTO</button>
-        <button onclick="setNewsCat('commodities')" id="cat-btn-commodities" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">KOMODITAS/TARIF</button>
-        <button onclick="setNewsCat('indonesia')" id="cat-btn-indonesia" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">INDONESIA</button>
-        <input id="news-search" type="search" placeholder="Filter berita (BOJ, ISM, Nvidia, BTC, IHSG)..." class="ml-auto bg-black border border-zinc-800 px-3 py-1 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 min-w-[210px]" />
-      </div>
-
-      <!-- Finviz Publisher Grid -->
-      <div id="finviz-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-
-      <!-- Unified Causal Feed -->
-      <div id="causal-feed" class="hidden space-y-2.5 max-h-[600px] overflow-y-auto pr-1"></div>
-    </section>
-
-    <!-- 06. RANTAI SENTIMEN (SEBAB -> DAMPAK) & BROADCAST WHATSAPP -->
+    <!-- 05. RANTAI SENTIMEN (FORMAT ALUR PANAH ↓) & BROADCAST WHATSAPP -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-7 border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
-        <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500 mb-4">06. Rantai Sentimen Global (SEBAB ➔ DAMPAK)</h2>
-        <div id="chain-list" class="space-y-3"></div>
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500">05. Rantai Sentimen Makro (Alur Sebab ➔ Dampak)</h2>
+            <p id="flow-sub" class="font-mono-code text-[11px] text-zinc-500 mt-0.5">Transmisi berurutan dari data makro hingga IHSG &amp; Kripto</p>
+          </div>
+        </div>
+        <div id="flow-list" class="space-y-1"></div>
         <div class="mt-6 pt-4 border-t border-zinc-900">
           <h3 class="font-mono-code text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Retrospektif 5–7 Hari Terakhir</h3>
           <ul id="retro-list" class="space-y-1.5 text-xs text-zinc-300 list-disc pl-4"></ul>
@@ -295,14 +281,44 @@
           <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500">Broadcast WhatsApp / Telegram</h2>
           <button onclick="copyWA()" type="button" class="font-mono-code text-[11px] px-2 py-1 border border-zinc-800 hover:border-amber-500 text-zinc-300">Salin Teks</button>
         </div>
-        <pre id="wa-pre" class="font-mono-code text-[11px] leading-relaxed bg-black border border-zinc-900 p-3.5 text-zinc-300 whitespace-pre-wrap break-words max-h-[560px] overflow-y-auto flex-1"></pre>
+        <pre id="wa-pre" class="font-mono-code text-[11px] leading-relaxed bg-black border border-zinc-900 p-3.5 text-zinc-300 whitespace-pre-wrap break-words max-h-[640px] overflow-y-auto flex-1"></pre>
+      </div>
+    </section>
+
+    <!-- 06. BERITA RESMI TERVERIFIKASI (FINNHUB API, NEWSAPI & RSS PENERBIT) -->
+    <section class="border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="font-mono-code text-xs uppercase tracking-wider text-amber-500 mb-1">06. Berita Makro Resmi &amp; Transmisi Kausal</h2>
+          <p class="text-xs text-zinc-400">Sumber terverifikasi: Finnhub Official API, NewsAPI, CNBC, MarketWatch, CoinDesk &amp; CNBC Indonesia.</p>
+        </div>
+        <span id="news-count" class="font-mono-code text-[11px] text-zinc-400">0 berita</span>
+      </div>
+
+      <div id="events-bar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5"></div>
+
+      <div class="flex flex-wrap items-center gap-2 mb-4 font-mono-code text-[11px]">
+        <button onclick="setNewsCat('all')" id="cat-btn-all" class="px-2.5 py-1 border border-amber-500 bg-amber-500/15 text-amber-400">ALL</button>
+        <button onclick="setNewsCat('macro')" id="cat-btn-macro" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">MAKRO/FED/BOJ</button>
+        <button onclick="setNewsCat('equities')" id="cat-btn-equities" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">EKUITAS/AI</button>
+        <button onclick="setNewsCat('crypto')" id="cat-btn-crypto" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">KRIPTO</button>
+        <button onclick="setNewsCat('commodities')" id="cat-btn-commodities" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">KOMODITAS/TARIF</button>
+        <button onclick="setNewsCat('indonesia')" id="cat-btn-indonesia" class="px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white">INDONESIA</button>
+        <input id="news-search" type="search" placeholder="Filter berita resmi (Fed, BOJ, ISM, BTC, IHSG)..." class="ml-auto bg-black border border-zinc-800 px-3 py-1 text-xs text-zinc-200 focus:outline-none focus:border-amber-500 min-w-[220px]" />
+      </div>
+
+      <div id="causal-feed" class="space-y-2.5 max-h-[600px] overflow-y-auto pr-1"></div>
+
+      <div class="mt-6 pt-4 border-t border-zinc-900">
+        <div class="font-mono-code text-[10px] text-amber-500 uppercase tracking-wider mb-2">Audit Sumber Data Resmi (Accountability Matrix)</div>
+        <div id="sources-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
     </section>
 
   </main>
 
   <footer class="border-t border-zinc-900 py-6 text-center font-mono-code text-[11px] text-zinc-600">
-    GMR-AUTO · Data live dari Yahoo Finance, Finviz, CoinGecko, Finnhub, NewsAPI, FRED &amp; RSS · Bukan nasihat investasi.
+    GMR-AUTO · St. Louis Fed (FRED), Yahoo Finance, CoinGecko, DeFiLlama, Frankfurter ECB, Finnhub API, NewsAPI &amp; RSS · Bukan nasihat investasi.
   </footer>
 
 <script>
@@ -323,11 +339,10 @@ const MACRO_ORDER = [
 
 const REFRESH_SEC = 60;
 let REPORT = null;
-let NEWS_DATA = { events: [], news: [], finviz_board: {} };
+let NEWS_DATA = { events: [], news: [], sources_meta: [] };
 let activeMacroKey = "spx";
 let calFilter = "ALL";
 let activeCalIdx = 0;
-let newsView = "finviz";
 let newsCat = "all";
 let newsSearch = "";
 let timerSec = REFRESH_SEC;
@@ -355,8 +370,7 @@ function fmtPct(v) {
 
 function renderMacroCards() {
   const q = REPORT?.quotes || {};
-  const container = document.getElementById("macro-cards");
-  container.innerHTML = MACRO_ORDER.map(item => {
+  document.getElementById("macro-cards").innerHTML = MACRO_ORDER.map(item => {
     const d = q[item.key];
     const isSel = item.key === activeMacroKey;
     const borderCls = isSel ? "border-amber-500 bg-zinc-900/90" : "border-zinc-800 bg-zinc-950 hover:border-zinc-700";
@@ -364,8 +378,7 @@ function renderMacroCards() {
       return `<div class="border ${borderCls} p-3.5"><div class="font-mono-code text-[10px] text-zinc-500">${item.label}</div><div class="font-mono-code text-xs text-zinc-600 mt-1">n/a</div></div>`;
     }
     const chgVal = item.key === "us10y" && d.chg != null ? `${(d.chg * 100) >= 0 ? "+" : ""}${(d.chg * 100).toFixed(1)}bp` : fmtPct(d.pct);
-    const isUp = (d.pct || 0) >= 0;
-    const chgCls = isUp ? "text-emerald-400" : "text-rose-400";
+    const chgCls = (d.pct || 0) >= 0 ? "text-emerald-400" : "text-rose-400";
     const lastDt = d.history?.length ? d.history[d.history.length - 1].date : (d.source || "");
     return `
       <button type="button" onclick="selectMacro('${item.key}')" class="text-left border ${borderCls} p-3.5 transition">
@@ -404,8 +417,7 @@ function renderMacroHistoryChart(key) {
   const minV = Math.min(...vals);
   const maxV = Math.max(...vals);
   const range = maxV - minV || 1;
-  const isUpOverall = vals[vals.length - 1] >= vals[0];
-  const strokeColor = isUpOverall ? "#10b981" : "#f43f5e";
+  const strokeColor = vals[vals.length - 1] >= vals[0] ? "#10b981" : "#f43f5e";
 
   document.getElementById("macro-chart-stats").innerHTML = `
     Low: <span class="text-zinc-400">${esc(fmtVal(key, minV))}</span> •
@@ -434,37 +446,54 @@ function renderMacroHistoryChart(key) {
   `;
 }
 
-function renderBreadthAndRoro() {
+function renderBreadthAndLiquidity() {
   const roro = REPORT?.roro || {};
   const b = REPORT?.breadth || {};
   const fng = REPORT?.fng || {};
   const fred = REPORT?.fred || {};
-  const sc = Number(roro.score || 0);
+  const sc = REPORT?.stablecoins || {};
+  const ecb = REPORT?.ecb_fx || {};
+  const nliq = fred.net_liquidity || {};
+  const realY = fred.real_yield_10y || {};
+  const hy = fred.hy_spread || {};
+  const score = Number(roro.score || 0);
 
   document.getElementById("breadth-total").textContent = b.total || "-";
-  document.getElementById("roro-val").textContent = `${sc >= 0 ? "+" : ""}${sc} ${roro.emoji || ""}`;
-  document.getElementById("roro-val").className = `font-mono-code text-base font-extrabold ${sc >= 25 ? "text-emerald-400" : (sc <= -25 ? "text-rose-400" : "text-amber-400")}`;
+  document.getElementById("roro-val").textContent = `${score >= 0 ? "+" : ""}${score} ${roro.emoji || ""}`;
+  document.getElementById("roro-val").className = `font-mono-code text-base font-extrabold ${score >= 25 ? "text-emerald-400" : (score <= -25 ? "text-rose-400" : "text-amber-400")}`;
   document.getElementById("roro-lbl").textContent = roro.regime || "-";
+
+  document.getElementById("fed-liq-val").textContent = nliq.ok ? `$${(nliq.net_bil / 1000).toFixed(2)}T` : "n/a";
+  document.getElementById("fed-liq-sub").textContent = nliq.ok ? `Δ4M ${nliq.chg_4w_bil >= 0 ? "+" : ""}${nliq.chg_4w_bil}B (${nliq.state})` : "-";
+
+  document.getElementById("credit-val").textContent = `${realY.ok ? realY.value.toFixed(2) + "%" : "n/a"} · ${hy.ok ? (hy.value * 100).toFixed(0) + "bp" : "n/a"}`;
+  document.getElementById("credit-sub").textContent = `NFCI ${fred.nfci?.ok ? fred.nfci.value.toFixed(2) : "-"} · 2s10s ${REPORT.us_2s10s_bps != null ? REPORT.us_2s10s_bps + "bp" : "-"}`;
+
+  document.getElementById("sc-val").textContent = sc.ok ? `$${sc.total_bil.toFixed(1)}B (${sc.delta_7d_pct >= 0 ? "+" : ""}${sc.delta_7d_pct.toFixed(2)}%)` : "n/a";
+  document.getElementById("sc-sub").textContent = fng.ok ? `Fear & Greed: ${fng.value} (${fng.label})` : "-";
 
   document.getElementById("b-up").textContent = b.up ?? "-";
   document.getElementById("b-down").textContent = b.down ?? "-";
   document.getElementById("b-flat").textContent = b.flat ?? "-";
-  document.getElementById("b-20d").textContent = `20H Positif: ${b.above_20d_pct != null ? b.above_20d_pct + "%" : "-"}`;
+  document.getElementById("b-20d").textContent = b.above_20d_pct != null ? `${b.above_20d_pct}% Aset Positif 20H` : "-";
+
+  const infParts = [];
+  if (fred.cpi_yoy?.ok) infParts.push(`CPI ${fred.cpi_yoy.yoy}%`);
+  if (fred.core_pce_yoy?.ok) infParts.push(`PCE ${fred.core_pce_yoy.yoy}%`);
+  if (fred.unrate?.ok) infParts.push(`Unrate ${fred.unrate.value}%`);
+  document.getElementById("macro-inf").textContent = infParts.join(" · ") || "-";
+
+  const ecParts = [];
+  if (ecb.ok && ecb.IDR) ecParts.push(`ECB IDR ${Number(ecb.IDR).toLocaleString("en-US")}`);
+  if (fred.coal?.ok) ecParts.push(`Coal $${fred.coal.price.toFixed(0)}/t`);
+  if (fred.cpo?.ok) ecParts.push(`CPO $${fred.cpo.price.toFixed(0)}/t`);
+  document.getElementById("ecb-comm").textContent = ecParts.join(" · ") || "-";
 
   if (b.total > 0) {
     document.getElementById("bar-up").style.width = `${(b.up / b.total) * 100}%`;
     document.getElementById("bar-flat").style.width = `${(b.flat / b.total) * 100}%`;
     document.getElementById("bar-down").style.width = `${(b.down / b.total) * 100}%`;
   }
-
-  document.getElementById("fng-val").textContent = fng.ok ? `${fng.value} / 100` : "n/a";
-  document.getElementById("fng-lbl").textContent = fng.ok ? fng.label : "-";
-
-  const coal = fred.coal?.ok ? `Coal $${fred.coal.price.toFixed(0)}/t` : "";
-  const spread = REPORT.us_2s10s_bps != null ? `2s10s ${REPORT.us_2s10s_bps >= 0 ? "+" : ""}${REPORT.us_2s10s_bps}bp` : "";
-  const es = REPORT.energy_spread?.ok ? `E.Spread ${REPORT.energy_spread.value}` : "";
-  document.getElementById("macro-spread-val").textContent = [spread, es].filter(Boolean).join(" · ") || "-";
-  document.getElementById("macro-spread-sub").textContent = [coal, fred.fed_rate?.ok ? `Fed ${fred.fed_rate.value.toFixed(2)}%` : ""].filter(Boolean).join(" · ") || "-";
 
   document.getElementById("roro-pillars").innerHTML = (roro.components || []).map(c => {
     const col = c.score >= 0 ? "text-emerald-400" : "text-rose-400";
@@ -590,16 +619,21 @@ function renderCalendarAndScenarios() {
     </div>`).join("");
 }
 
-function setNewsView(v) {
-  newsView = v;
-  ["finviz", "feed"].forEach(k => {
-    const btn = document.getElementById(`view-btn-${k}`);
-    btn.className = k === v
-      ? "px-2.5 py-1 border border-amber-500 bg-amber-500/15 text-amber-400"
-      : "px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white";
-  });
-  document.getElementById("finviz-grid").classList.toggle("hidden", v !== "finviz");
-  document.getElementById("causal-feed").classList.toggle("hidden", v !== "feed");
+function renderFlowAndBroadcast() {
+  const nar = REPORT?.narrative || {};
+  document.getElementById("hero-brief").textContent = nar.regime_brief || "";
+  const stages = nar.flow_stages || [];
+  document.getElementById("flow-list").innerHTML = stages.map((st, idx) => {
+    const dets = (st.details || []).map(d => `<div class="text-xs text-zinc-300 mt-1">${esc(d)}</div>`).join("");
+    const arrow = idx < stages.length - 1 ? `<div class="text-center font-mono-code text-amber-500 font-bold text-sm py-0.5">↓</div>` : "";
+    return `
+      <div class="border border-zinc-800 bg-black/60 p-3.5">
+        <div class="text-xs sm:text-sm font-bold text-white">${esc(st.title)}</div>
+        ${dets}
+      </div>${arrow}`;
+  }).join("");
+  document.getElementById("retro-list").innerHTML = (nar.retrospective_1w || []).map(x => `<li>${esc(x)}</li>`).join("");
+  document.getElementById("wa-pre").textContent = nar.wa_text || "";
 }
 
 function setNewsCat(cat) {
@@ -610,7 +644,7 @@ function setNewsCat(cat) {
       ? "px-2.5 py-1 border border-amber-500 bg-amber-500/15 text-amber-400"
       : "px-2.5 py-1 border border-zinc-800 text-zinc-400 hover:text-white";
   });
-  renderNewsBoard();
+  renderOfficialNews();
 }
 
 function impactBadge(i) {
@@ -620,10 +654,10 @@ function impactBadge(i) {
   return `<span class="font-mono-code text-[9px] px-1.5 py-0.5 border ${cls}">${esc(i.asset)} ${esc(i.bias)}</span>`;
 }
 
-function renderNewsBoard() {
+function renderOfficialNews() {
   const events = NEWS_DATA.events || [];
   const news = NEWS_DATA.news || [];
-  const board = NEWS_DATA.finviz_board || {};
+  const meta = NEWS_DATA.sources_meta || REPORT?.sources_meta || [];
 
   document.getElementById("events-bar").innerHTML = events.slice(0, 6).map(ev => `
     <div class="border border-zinc-800 bg-black/60 p-3">
@@ -634,48 +668,17 @@ function renderNewsBoard() {
       <div class="flex flex-wrap gap-1">${(ev.impacts || []).slice(0, 4).map(impactBadge).join("")}</div>
     </div>`).join("");
 
-  // Finviz grid
-  const pubs = Object.keys(board);
-  if (!pubs.length) {
-    document.getElementById("finviz-grid").innerHTML = `<div class="col-span-full text-xs text-zinc-500">Finviz board belum tersedia di cache; alihkan ke LIVE CAUSAL FEED untuk melihat semua berita Finnhub/NewsAPI/RSS.</div>`;
-  } else {
-    document.getElementById("finviz-grid").innerHTML = pubs.map(pub => {
-      const items = (board[pub] || []).filter(it => {
-        const qOk = !newsSearch || `${pub} ${it.title} ${it.causal?.label || ""}`.toLowerCase().includes(newsSearch);
-        const catOk = newsCat === "all" || (it.causal?.category || "macro") === newsCat || (newsCat === "equities" && ["WSJ", "MarketWatch", "Yahoo Finance"].includes(pub));
-        return qOk && catOk;
-      });
-      if (!items.length) return "";
-      const rowsHtml = items.map(it => `
-        <div class="py-2 border-b border-zinc-900 last:border-b-0">
-          <div class="flex items-start gap-2.5">
-            <span class="font-mono-code text-[10px] text-zinc-500 shrink-0 w-11">${esc(it.date_label)}</span>
-            <div class="min-w-0">
-              <a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:text-amber-400 hover:underline leading-snug block">${esc(it.title)}</a>
-              ${it.causal ? `<div class="flex flex-wrap gap-1 mt-1">${(it.causal.impacts || []).slice(0, 3).map(impactBadge).join("")}</div>` : ""}
-            </div>
-          </div>
-        </div>`).join("");
-      return `<div class="border border-zinc-800 bg-black/50 p-3.5">
-        <div class="flex items-center justify-between border-b border-zinc-800 pb-2 mb-1">
-          <span class="font-mono-code text-xs font-extrabold text-white">${esc(pub)}</span>
-          <span class="font-mono-code text-[10px] text-zinc-500">${items.length} headline</span>
-        </div>
-        ${rowsHtml}
-      </div>`;
-    }).join("") || `<div class="col-span-full text-xs text-zinc-500">Tidak ada headline cocok dengan filter.</div>`;
-  }
-
-  // Live causal feed
   const filtered = news.filter(n => {
     const catOk = newsCat === "all" || n.category === newsCat;
     const qOk = !newsSearch || `${n.title} ${n.summary} ${n.source} ${n.causal?.label || ""}`.toLowerCase().includes(newsSearch);
     return catOk && qOk;
   });
+  document.getElementById("news-count").textContent = `${filtered.length} / ${news.length} berita resmi`;
+
   document.getElementById("causal-feed").innerHTML = filtered.slice(0, 45).map(n => `
     <div class="border border-zinc-800 bg-black/50 p-3.5">
       <div class="flex items-center justify-between font-mono-code text-[10px] text-zinc-500 mb-1">
-        <span><strong class="text-amber-400">${esc(n.source)}</strong> • ${esc(n.published_wib || "")}</span>
+        <span><strong class="text-amber-400">${esc(n.source)}</strong> <span class="text-zinc-600">[${esc(n.source_type || "Resmi")}]</span> • ${esc(n.published_wib || "")}</span>
         <span>${esc(n.age_label || "")}</span>
       </div>
       <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-white hover:text-amber-400 block">${esc(n.title)}</a>
@@ -686,19 +689,12 @@ function renderNewsBoard() {
         <div class="flex flex-wrap gap-1">${(n.causal.impacts || []).slice(0, 4).map(impactBadge).join("")}</div>
       </div>` : ""}
     </div>`).join("") || `<div class="text-xs text-zinc-500">Tidak ada berita cocok filter.</div>`;
-}
 
-function renderNarrative() {
-  const nar = REPORT?.narrative || {};
-  document.getElementById("hero-brief").textContent = nar.regime_brief || "";
-  document.getElementById("chain-list").innerHTML = (nar.chains || []).map((c, i) => `
-    <div class="border border-zinc-900 bg-black/60 p-3.5">
-      <div class="text-xs font-bold text-white mb-1">${i + 1}. ${esc(c.title)}</div>
-      <p class="text-xs text-zinc-300"><span class="font-mono-code text-amber-400">SEBAB:</span> ${esc(c.cause)}</p>
-      <p class="text-xs text-zinc-300 mt-1"><span class="font-mono-code text-emerald-400">DAMPAK:</span> ${esc(c.effect)}</p>
+  document.getElementById("sources-grid").innerHTML = meta.map(s => `
+    <div class="border border-zinc-900 bg-black/40 p-2.5">
+      <div class="font-mono-code text-[11px] font-bold text-zinc-200">${esc(s.name)}</div>
+      <div class="text-[10px] text-zinc-500 mt-0.5">${esc(s.role)}</div>
     </div>`).join("");
-  document.getElementById("retro-list").innerHTML = (nar.retrospective_1w || []).map(x => `<li>${esc(x)}</li>`).join("");
-  document.getElementById("wa-pre").textContent = nar.wa_text || "";
 }
 
 function renderAll() {
@@ -706,11 +702,11 @@ function renderAll() {
   document.getElementById("last-updated").textContent = REPORT.generated_wib || REPORT.generated_at || "-";
   renderMacroCards();
   renderMacroHistoryChart(activeMacroKey);
-  renderBreadthAndRoro();
+  renderBreadthAndLiquidity();
   renderSectorsAndCrypto();
   renderCalendarAndScenarios();
-  renderNewsBoard();
-  renderNarrative();
+  renderFlowAndBroadcast();
+  renderOfficialNews();
 }
 
 async function fetchReportLive() {
@@ -722,18 +718,14 @@ async function fetchReportLive() {
     ]);
     if (rRes.ok) {
       REPORT = await rRes.json();
-      NEWS_DATA = {
-        events: REPORT.events || [],
-        news: REPORT.news || [],
-        finviz_board: REPORT.finviz_board || {},
-      };
+      NEWS_DATA = { events: REPORT.events || [], news: REPORT.news || [], sources_meta: REPORT.sources_meta || [] };
     }
     if (nRes && nRes.ok) {
       const nj = await nRes.json();
       NEWS_DATA = {
         events: nj.events || NEWS_DATA.events,
         news: nj.news || NEWS_DATA.news,
-        finviz_board: nj.finviz_board || NEWS_DATA.finviz_board,
+        sources_meta: nj.sources_meta || NEWS_DATA.sources_meta,
       };
     }
     renderAll();
@@ -742,13 +734,16 @@ async function fetchReportLive() {
   }
 }
 
-async function pollCryptoBrowser() {
+async function pollDirectOfficialAPIs() {
   try {
-    const [cgRes, fngRes] = await Promise.all([
-      fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=1&price_change_percentage=24h,7d"),
+    const [cgRes, fngRes, scRes, ecbRes] = await Promise.all([
+      fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=1&price_change_percentage=24h,7d").catch(() => null),
       fetch("https://api.alternative.me/fng/?limit=2").catch(() => null),
+      fetch("https://stablecoins.llama.fi/stablecoins?includePrices=false").catch(() => null),
+      fetch("https://api.frankfurter.app/latest?from=USD&to=IDR,JPY,EUR,CNY").catch(() => null),
     ]);
-    if (cgRes.ok && REPORT) {
+    if (!REPORT) return;
+    if (cgRes && cgRes.ok) {
       const raw = await cgRes.json();
       const skip = new Set(["usdt","usdc","dai","usds","fdusd","tusd","usde","pyusd","steth","wsteth","wbtc","weth","bsc-usd"]);
       const top = [];
@@ -774,14 +769,32 @@ async function pollCryptoBrowser() {
         }
       }
     }
-    if (fngRes && fngRes.ok && REPORT) {
+    if (fngRes && fngRes.ok) {
       const fj = await fngRes.json();
-      if (fj?.data?.[0]) {
-        REPORT.fng = { ok: true, value: Number(fj.data[0].value), label: fj.data[0].value_classification };
+      if (fj?.data?.[0]) REPORT.fng = { ok: true, value: Number(fj.data[0].value), label: fj.data[0].value_classification };
+    }
+    if (scRes && scRes.ok) {
+      const sj = await scRes.json();
+      const assets = sj?.peggedAssets || [];
+      const totNow = assets.reduce((a, x) => a + ((x.circulating?.peggedUSD || 0) / 1e9), 0);
+      const tot7d = assets.reduce((a, x) => a + ((x.circulatingPrevWeek?.peggedUSD || 0) / 1e9), 0);
+      if (totNow > 0 && tot7d > 0) {
+        REPORT.stablecoins = {
+          ok: true,
+          total_bil: Number(totNow.toFixed(2)),
+          delta_7d_bil: Number((totNow - tot7d).toFixed(2)),
+          delta_7d_pct: Number(((totNow / tot7d - 1) * 100).toFixed(2)),
+        };
+      }
+    }
+    if (ecbRes && ecbRes.ok) {
+      const ej = await ecbRes.json();
+      if (ej?.rates?.IDR) {
+        REPORT.ecb_fx = { ok: true, date: ej.date, IDR: ej.rates.IDR, JPY: ej.rates.JPY };
       }
     }
     const nowWib = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    document.getElementById("crypto-live-ts").textContent = `Crypto 24/7: ${nowWib} WIB`;
+    document.getElementById("browser-live-ts").textContent = `LIVE API: ${nowWib} WIB`;
     renderAll();
   } catch (_) {}
 }
@@ -799,19 +812,19 @@ async function copyWA() {
 document.getElementById("btnCopyWA").addEventListener("click", copyWA);
 document.getElementById("btnRefresh").addEventListener("click", () => {
   timerSec = REFRESH_SEC;
-  fetchReportLive().then(pollCryptoBrowser);
+  fetchReportLive().then(pollDirectOfficialAPIs);
 });
 document.getElementById("news-search").addEventListener("input", (e) => {
   newsSearch = e.target.value.trim().toLowerCase();
-  renderNewsBoard();
+  renderOfficialNews();
 });
 
-fetchReportLive().then(pollCryptoBrowser);
+fetchReportLive().then(pollDirectOfficialAPIs);
 setInterval(() => {
   timerSec -= 1;
   if (timerSec <= 0) {
     timerSec = REFRESH_SEC;
-    fetchReportLive().then(pollCryptoBrowser);
+    fetchReportLive().then(pollDirectOfficialAPIs);
   }
   document.getElementById("countdown").textContent = `Sync: ${timerSec}s`;
 }, 1000);

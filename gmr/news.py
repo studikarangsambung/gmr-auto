@@ -20,28 +20,11 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from zoneinfo import ZoneInfo
 
 import requests
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
-}
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 WIB = dt.timezone(dt.timedelta(hours=7))
-ET_TZ = ZoneInfo("America/New_York")
-
-FINVIZ_PUBLISHERS = (
-    "Bloomberg", "WSJ", "Reuters", "CNBC", "MarketWatch",
-    "Fox Business", "The New York Times", "Yahoo Finance", "Zero Hedge", "BBC",
-)
-FINVIZ_ROW_RE = re.compile(
-    r"trackAndOpenNews\(event,\s*'([^']+)',\s*'([^']+)'\).*?"
-    r'news_date-cell[^>]*>([^<]+)<.*?'
-    r'class="nn-tab-link"[^>]*>(.*?)</a>',
-    re.S,
-)
 
 RSS_FEEDS = [
     ("CNBC Markets", "https://www.cnbc.com/id/100003114/device/rss/rss.html", "macro"),
@@ -459,6 +442,7 @@ def _fetch_finnhub(category: str, limit: int = 16) -> list[dict]:
                 continue
             out.append({
                 "source": f"Finnhub ({it.get('source', 'Market')})",
+                "source_type": "API Resmi",
                 "title": title,
                 "summary": _clean_text(it.get("summary", ""))[:220],
                 "link": it.get("url", ""),
@@ -497,7 +481,8 @@ def _fetch_newsapi(query: str, lang: str, category: str, page_size: int = 15) ->
                 continue
             src_name = (art.get("source") or {}).get("name") or "NewsAPI"
             out.append({
-                "source": src_name,
+                "source": f"{src_name} (NewsAPI)",
+                "source_type": "API Resmi",
                 "title": title,
                 "summary": _clean_text(art.get("description") or "")[:220],
                 "link": art.get("url", ""),
@@ -523,6 +508,7 @@ def _fetch_rss(source: str, url: str, category: str, limit: int = 10) -> list[di
             if title:
                 out.append({
                     "source": source,
+                    "source_type": "RSS Penerbit",
                     "title": title,
                     "summary": desc,
                     "link": link,
@@ -575,92 +561,14 @@ def _confirm_event(rule: dict, quotes: dict) -> str:
     return "CONFIRMED" if matched >= 1 else "DIVERGENT"
 
 
-def _parse_finviz_ts(label: str) -> int:
-    s = (label or "").strip()
-    now_et = dt.datetime.now(ET_TZ)
-    try:
-        if re.match(r"^\d{1,2}:\d{2}(AM|PM)$", s, re.I):
-            t = dt.datetime.strptime(s.upper(), "%I:%M%p").time()
-            cand = dt.datetime.combine(now_et.date(), t, tzinfo=ET_TZ)
-            if cand > now_et + dt.timedelta(hours=2):
-                cand -= dt.timedelta(days=1)
-            return int(cand.timestamp())
-        if re.match(r"^[A-Za-z]{3}-\d{1,2}$", s):
-            d = dt.datetime.strptime(f"{s}-{now_et.year}", "%b-%d-%Y").date()
-            if d > now_et.date() + dt.timedelta(days=5):
-                d = d.replace(year=now_et.year - 1)
-            cand = dt.datetime.combine(d, dt.time(16, 0), tzinfo=ET_TZ)
-            return int(cand.timestamp())
-    except Exception:
-        pass
-    return int(time.time())
-
-
-def _fetch_finviz_v2(per_pub: int = 8) -> tuple[list[dict], dict[str, list[dict]]]:
-    """Fetch multi-publisher news grid from https://finviz.com/news?v=2 (fault-tolerant)."""
-    try:
-        r = requests.get("https://finviz.com/news?v=2", headers=HEADERS, timeout=15)
-        r.raise_for_status()
-        rows = FINVIZ_ROW_RE.findall(r.text)
-    except Exception:
-        return [], {}
-
-    allowed = set(FINVIZ_PUBLISHERS)
-    board: dict[str, list[dict]] = {p: [] for p in FINVIZ_PUBLISHERS}
-    articles: list[dict] = []
-    for pub, url, date_lbl, raw_title in rows:
-        pub_clean = _clean_text(pub)
-        if pub_clean not in allowed:
-            continue
-        title = _clean_text(raw_title)
-        if not title:
-            continue
-        ts = _parse_finviz_ts(date_lbl)
-        dt_wib = dt.datetime.fromtimestamp(ts, tz=WIB)
-        rule = _match_rule(title, "")
-        cat = rule["category"] if rule else ("equities" if pub_clean in {"MarketWatch", "WSJ", "Yahoo Finance"} else "macro")
-        causal = (
-            {
-                "rule_id": rule["id"],
-                "label": rule["label_id"],
-                "cause": rule["cause_id"],
-                "mechanism": rule["mechanism_id"],
-                "impacts": rule["impacts"],
-            }
-            if rule else None
-        )
-        if len(board[pub_clean]) < per_pub:
-            board[pub_clean].append({
-                "publisher": pub_clean,
-                "date_label": _clean_text(date_lbl),
-                "published_wib": dt_wib.strftime("%d %b %H:%M WIB"),
-                "title": title,
-                "link": url.strip(),
-                "causal": causal,
-            })
-        if len(board[pub_clean]) <= per_pub:
-            articles.append({
-                "source": f"Finviz ({pub_clean})",
-                "title": title,
-                "summary": "",
-                "link": url.strip(),
-                "ts": ts,
-                "category": cat,
-            })
-
-    board = {k: v for k, v in board.items() if v}
-    return articles, board
-
-
 def fetch_news_and_events(
     quotes: dict | None = None,
-    max_items: int = 80,
-) -> tuple[list[dict], list[dict], dict[str, list[dict]]]:
-    """Fetch live news in parallel (Finviz v=2, Finnhub, NewsAPI, RSS), deduplicate, and tag causal impacts."""
+    max_items: int = 70,
+) -> tuple[list[dict], list[dict]]:
+    """Fetch live news in parallel from accountable APIs (Finnhub, NewsAPI) & publisher RSS feeds."""
     tasks = []
-    with ThreadPoolExecutor(max_workers=13) as pool:
-        f_finviz = pool.submit(_fetch_finviz_v2, 8)
-        tasks.append(pool.submit(_fetch_finnhub, "general", 18))
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        tasks.append(pool.submit(_fetch_finnhub, "general", 20))
         tasks.append(pool.submit(_fetch_finnhub, "crypto", 14))
         tasks.append(pool.submit(
             _fetch_newsapi,
@@ -678,8 +586,7 @@ def fetch_news_and_events(
         ))
         for src, url, cat in RSS_FEEDS:
             tasks.append(pool.submit(_fetch_rss, src, url, cat, 10))
-        fv_articles, finviz_board = f_finviz.result()
-        raw: list[dict] = list(fv_articles)
+        raw: list[dict] = []
         for t in tasks:
             raw.extend(t.result())
 
@@ -736,7 +643,7 @@ def fetch_news_and_events(
         key=lambda e: (1 if e["status"] == "CONFIRMED" else 0, e["severity"], e["count"]),
         reverse=True,
     )
-    return articles, events, finviz_board
+    return articles, events
 
 
 def analyze_synthetic_headlines(headlines: list[dict], quotes: dict) -> tuple[list[dict], list[dict]]:

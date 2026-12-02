@@ -279,19 +279,24 @@ def _fetch_fred_obs(series_id: str, limit: int = 15) -> list[tuple[str, float]]:
     key = os.getenv("FRED_API_KEY")
     if not key:
         raise RuntimeError("FRED_API_KEY belum diisi")
-    r = requests.get(
-        FRED_URL,
-        params={
-            "series_id": series_id,
-            "api_key": key,
-            "file_type": "json",
-            "sort_order": "desc",
-            "limit": limit,
-        },
-        timeout=20,
-    )
-    r.raise_for_status()
-    return [(o["date"], float(o["value"])) for o in r.json()["observations"] if o["value"] not in (".", "")]
+    for attempt in range(3):
+        r = requests.get(
+            FRED_URL,
+            params={
+                "series_id": series_id,
+                "api_key": key,
+                "file_type": "json",
+                "sort_order": "desc",
+                "limit": limit,
+            },
+            timeout=20,
+        )
+        if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+            time.sleep(0.6 * (attempt + 1))
+            continue
+        r.raise_for_status()
+        return [(o["date"], float(o["value"])) for o in r.json()["observations"] if o["value"] not in (".", "")]
+    return []
 
 
 def _fred_monthly_series(series_id: str, label: str) -> dict:
@@ -338,26 +343,143 @@ def _fred_latest_rate(series_id: str, label: str) -> dict:
     try:
         obs = _fetch_fred_obs(series_id, limit=5)
         d0, v0 = obs[0]
-        return {"ok": True, "label": label, "symbol": series_id, "value": v0, "date": d0}
+        prev = obs[1][1] if len(obs) > 1 else None
+        return {
+            "ok": True,
+            "label": label,
+            "symbol": series_id,
+            "value": v0,
+            "prev": prev,
+            "chg": round(v0 - prev, 4) if prev is not None else None,
+            "date": d0,
+        }
     except Exception as exc:
         return {"ok": False, "label": label, "symbol": series_id, "error": str(exc)[:120]}
 
 
+def _fred_net_liquidity() -> dict:
+    """Fed Net Liquidity ($B) = (WALCL - WTREGEN - RRPONTSYD*1000) / 1000."""
+    try:
+        walcl = _fetch_fred_obs("WALCL", limit=10)
+        tga = _fetch_fred_obs("WTREGEN", limit=10)
+        rrp = _fetch_fred_obs("RRPONTSYD", limit=30)
+        if not walcl or not tga or not rrp:
+            raise ValueError("data WALCL/WTREGEN/RRPONTSYD kosong")
+        cur_bil = (walcl[0][1] - tga[0][1] - rrp[0][1] * 1000.0) / 1000.0
+        idx_w = min(4, len(walcl) - 1, len(tga) - 1)
+        idx_r = min(20, len(rrp) - 1)
+        prev_bil = (walcl[idx_w][1] - tga[idx_w][1] - rrp[idx_r][1] * 1000.0) / 1000.0
+        chg_4w_bil = cur_bil - prev_bil
+        chg_pct = (chg_4w_bil / prev_bil * 100.0) if prev_bil else 0.0
+        if chg_pct >= 1.0:
+            state = "Ekspansi Kuat"
+        elif chg_pct > 0:
+            state = "Ekspansi Moderat"
+        elif chg_pct > -1.0:
+            state = "Kontraksi Ringan"
+        else:
+            state = "Kontraksi Tegas"
+        return {
+            "ok": True,
+            "label": "Fed Net Liquidity",
+            "date": walcl[0][0],
+            "net_bil": round(cur_bil, 2),
+            "chg_4w_bil": round(chg_4w_bil, 2),
+            "chg_4w_pct": round(chg_pct, 2),
+            "state": state,
+            "walcl_bil": round(walcl[0][1] / 1000.0, 1),
+            "tga_bil": round(tga[0][1] / 1000.0, 1),
+            "rrp_bil": round(rrp[0][1], 2),
+        }
+    except Exception as exc:
+        return {"ok": False, "label": "Fed Net Liquidity", "error": str(exc)[:120]}
+
+
 def fetch_fred_data() -> dict:
-    """Fetch IMF monthly commodities + US official macro benchmarks from FRED."""
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    """Fetch IMF monthly commodities + US official macro & liquidity benchmarks from FRED."""
+    with ThreadPoolExecutor(max_workers=4) as pool:
         f_coal = pool.submit(_fred_monthly_series, "PCOALAUUSDM", "Batubara (Australia)")
         f_cpo = pool.submit(_fred_monthly_series, "PPOILUSDM", "CPO / Palm Oil")
         f_fed = pool.submit(_fred_latest_rate, "DFEDTARU", "Fed Funds Target Upper")
         f_cpi = pool.submit(_fred_yoy_series, "CPIAUCSL", "US CPI YoY")
         f_pce = pool.submit(_fred_yoy_series, "PCEPILFE", "US Core PCE YoY")
+        f_real = pool.submit(_fred_latest_rate, "DFII10", "10Y TIPS Real Yield")
+        f_hy = pool.submit(_fred_latest_rate, "BAMLH0A0HYM2", "US HY Credit Spread")
+        f_nfci = pool.submit(_fred_latest_rate, "NFCI", "Chicago Fed NFCI")
+        f_unrate = pool.submit(_fred_latest_rate, "UNRATE", "US Unemployment Rate")
+        f_t10y2y = pool.submit(_fred_latest_rate, "T10Y2Y", "Official 10Y-2Y Spread")
+        f_liq = pool.submit(_fred_net_liquidity)
         return {
             "coal": f_coal.result(),
             "cpo": f_cpo.result(),
             "fed_rate": f_fed.result(),
             "cpi_yoy": f_cpi.result(),
             "core_pce_yoy": f_pce.result(),
+            "real_yield_10y": f_real.result(),
+            "hy_spread": f_hy.result(),
+            "nfci": f_nfci.result(),
+            "unrate": f_unrate.result(),
+            "t10y2y": f_t10y2y.result(),
+            "net_liquidity": f_liq.result(),
         }
+
+
+def fetch_stablecoin_liquidity() -> dict:
+    """Fetch global stablecoin supply & 7-day flow from DeFiLlama official API."""
+    try:
+        r = requests.get(
+            "https://stablecoins.llama.fi/stablecoins?includePrices=false",
+            headers=HEADERS,
+            timeout=15,
+        )
+        r.raise_for_status()
+        assets = r.json().get("peggedAssets") or []
+        tot_now = sum((a.get("circulating") or {}).get("peggedUSD") or 0.0 for a in assets) / 1e9
+        tot_7d = sum((a.get("circulatingPrevWeek") or {}).get("peggedUSD") or 0.0 for a in assets) / 1e9
+        delta = tot_now - tot_7d
+        pct = (delta / tot_7d * 100.0) if tot_7d else 0.0
+        top3 = [
+            {
+                "symbol": a.get("symbol", ""),
+                "bil": round(((a.get("circulating") or {}).get("peggedUSD") or 0.0) / 1e9, 2),
+            }
+            for a in assets[:3]
+        ]
+        return {
+            "ok": True,
+            "total_bil": round(tot_now, 2),
+            "prev_7d_bil": round(tot_7d, 2),
+            "delta_7d_bil": round(delta, 2),
+            "delta_7d_pct": round(pct, 2),
+            "top3": top3,
+            "source": "DeFiLlama",
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:120], "source": "DeFiLlama"}
+
+
+def fetch_ecb_fx() -> dict:
+    """Fetch European Central Bank official daily FX reference via Frankfurter API."""
+    try:
+        r = requests.get(
+            "https://api.frankfurter.app/latest?from=USD&to=IDR,JPY,EUR,CNY",
+            headers=HEADERS,
+            timeout=10,
+        )
+        r.raise_for_status()
+        j = r.json()
+        rates = j.get("rates") or {}
+        return {
+            "ok": True,
+            "date": j.get("date", ""),
+            "IDR": rates.get("IDR"),
+            "JPY": rates.get("JPY"),
+            "EUR": rates.get("EUR"),
+            "CNY": rates.get("CNY"),
+            "source": "Frankfurter ECB",
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:120], "source": "Frankfurter ECB"}
 
 
 def compute_derived_metrics(quotes: dict, fred: dict) -> dict:

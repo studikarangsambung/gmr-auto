@@ -477,14 +477,172 @@ def _maybe_llm_enrich(payload: dict) -> dict | None:
         return None
 
 
+def _build_flow_stages(report: dict, tz) -> tuple[list[dict], str]:
+    """Build exact vertical arrow-flow (↓) sentiment chain matching user's executive format."""
+    q = report["quotes"]
+    fred = report.get("fred") or {}
+    events = report.get("events") or []
+    news = report.get("news") or []
+    sc = report.get("stablecoins") or {}
+    ecb = report.get("ecb_fx") or {}
+    fng = report.get("fng") or {}
+    secs = sorted([s for s in (report.get("sectors") or []) if s.get("pct") is not None], key=lambda x: x["pct"], reverse=True)
+
+    now = dt.datetime.now(tz)
+    date_hdr = f"(Update Perdagangan: {DAYS[now.weekday()]}, {now.day} {MONTHS[now.month - 1]} {now.year} · {now:%H:%M} WIB)"
+
+    stages: list[dict] = []
+
+    # Stage 1: Macro Driver / Inflation & Labor / Top News
+    top_ev = events[0] if events else None
+    cpi = fred.get("cpi_yoy") or {}
+    pce = fred.get("core_pce_yoy") or {}
+    unr = fred.get("unrate") or {}
+    m_stats = []
+    if cpi.get("ok"):
+        m_stats.append(f"CPI AS {cpi['yoy']:.2f}% YoY")
+    if pce.get("ok"):
+        m_stats.append(f"Core PCE {pce['yoy']:.2f}% YoY")
+    if unr.get("ok"):
+        m_stats.append(f"Pengangguran {unr['value']:.1f}%")
+    if top_ev:
+        s1_head = top_ev["label"]
+        s1_det = [top_ev["cause"]]
+        if m_stats:
+            s1_det.append("Benchmark FRED: " + " | ".join(m_stats))
+        if top_ev.get("headlines"):
+            h = top_ev["headlines"][0]
+            s1_det.append(f"Sumber: «{_clean(h['title'])[:88]}» ({h['source']})")
+    else:
+        s1_head = "Dinamika Data Makro AS & Sentimen Lintas Aset"
+        s1_det = [" | ".join(m_stats) if m_stats else "Pasar menantikan rilis data inflasi, PMI, dan ketenagakerjaan."]
+    stages.append({"title": s1_head, "details": s1_det})
+
+    # Stage 2: Central Bank & Official Fed Net Liquidity
+    fed_r = fred.get("fed_rate") or {}
+    nliq = fred.get("net_liquidity") or {}
+    real_y = fred.get("real_yield_10y") or {}
+    hy = fred.get("hy_spread") or {}
+    cb_parts = []
+    if fed_r.get("ok"):
+        cb_parts.append(f"Fed Target {fed_r['value']:.2f}%")
+    if real_y.get("ok"):
+        cb_parts.append(f"Real Yield 10Y {real_y['value']:.2f}%")
+    if hy.get("ok"):
+        cb_parts.append(f"HY Spread {hy['value']*100:.0f} bps")
+    liq_txt = (
+        f"Fed Net Liquidity ${nliq['net_bil']/1000.0:.2f}T (Δ4M {nliq['chg_4w_bil']:+.1f}B · {nliq['state']})"
+        if nliq.get("ok") else "Likuiditas bank sentral dipantau ketat"
+    )
+    cb_head = (
+        f"Kebijakan Moneter & Likuiditas: {nliq['state']}"
+        if nliq.get("ok") else "Arah Kebijakan The Fed / BOJ Mengunci Sentimen Pasar"
+    )
+    stages.append({"title": cb_head, "details": [liq_txt, " | ".join(cb_parts)] if cb_parts else [liq_txt]})
+
+    # Stage 3: US 10Y Yield, Curve & Volatility
+    bps = _bps(q)
+    y_px = _px(q, "us10y")
+    v_px = _px(q, "vix")
+    v_p = _p(q, "vix")
+    s2s10 = report.get("us_2s10s_bps")
+    if y_px is not None:
+        y_verb = "Melompat" if (bps or 0) >= 4 else ("Melonjak" if (bps or 0) >= 1 else ("Turun" if (bps or 0) <= -1 else "Stabil"))
+        y_head = f"US 10-Year Yield {y_verb} {bps:+.1f} bps ke Level {y_px:.3f}%"
+    else:
+        y_head = "Imbal Hasil US Treasury & Volatilitas Pasar"
+    y_det = []
+    if s2s10 is not None:
+        y_det.append(f"Kurva 2s10s: {s2s10:+.1f} bps | VIX: {v_px:.2f} ({_sg(v_p)})" if v_px is not None else f"Kurva 2s10s: {s2s10:+.1f} bps")
+    elif v_px is not None:
+        y_det.append(f"Indeks Ketakutan VIX di {v_px:.2f} ({_sg(v_p)})")
+    stages.append({"title": y_head, "details": y_det or ["Pasar obligasi menakar proyeksi suku bunga ke depan."]})
+
+    # Stage 4: Dollar & Commodities (Gold + Oil with roll guard + Copper)
+    d_px, d_p = _px(q, "dxy"), _p(q, "dxy")
+    g_px, g_p = _px(q, "gold"), _p(q, "gold")
+    b_px, b_p = _px(q, "brent"), _p(q, "brent")
+    w_px, w_p = _px(q, "wti"), _p(q, "wti")
+    d_verb = "Menguat" if (d_p or 0) > 0.2 else ("Melemah" if (d_p or 0) < -0.2 else "Stabil")
+    c_head = (
+        f"Dolar AS {d_verb} (DXY {d_px:.2f} / {_sg(d_p)}) Menggerakkan Komoditas"
+        if d_px is not None else "Pergerakan Dolar AS & Instrumen Komoditas"
+    )
+    c_det = []
+    if g_px is not None:
+        g_verb = "menguat" if (g_p or 0) > 0.3 else ("melemah" if (g_p or 0) < -0.3 else "datar")
+        c_det.append(f"Emas Spot {g_verb} {_sg(g_p)} ke level US$ {g_px:,.1f} / troy oz")
+    if w_px is not None and b_px is not None:
+        if b_p is not None and w_p is not None and b_p < -2.0 and w_p > 2.0:
+            c_det.append(f"Minyak WTI melonjak {_sg(w_p)} ke US$ {w_px:.2f}/barel (Brent {b_px:.2f}, roll kontrak)")
+        else:
+            o_verb = "menguat" if (b_p or 0) > 0.5 else ("turun" if (b_p or 0) < -0.5 else "stabil")
+            c_det.append(f"Minyak Brent {o_verb} {_sg(b_p)} ke US$ {b_px:.2f}/barel (WTI ${w_px:.2f})")
+    if _ok(q, "copper"):
+        c_det.append(f"Tembaga di US$ {_px(q, 'copper'):.2f}/lb ({_sg(_p(q, 'copper'))})")
+    stages.append({"title": c_head, "details": c_det})
+
+    # Stage 5: Wall Street & Sector Rotation
+    spx_p, ndx_p, dji_p = _p(q, "spx"), _p(q, "ndx"), _p(q, "dji")
+    avg_eq = sum(x for x in (spx_p, ndx_p, dji_p) if x is not None) / max(1, sum(1 for x in (spx_p, ndx_p, dji_p) if x is not None))
+    eq_verb = "Menguat" if avg_eq > 0.25 else ("Tertekan" if avg_eq < -0.25 else "Ditutup Beragam")
+    eq_head = f"Wall Street {eq_verb}: S&P 500 {_sg(spx_p)}, Nasdaq {_sg(ndx_p)}, Dow {_sg(dji_p)}"
+    eq_det = []
+    ai_bits = [f"{t} {_sg(_p(q, k))}" for t, k in (("Nvidia", "nvda"), ("Anthropic", "ant")) if _p(q, k) is not None]
+    if ai_bits:
+        eq_det.append("Pergerakan AI/Chip: " + ", ".join(ai_bits))
+    if len(secs) >= 2:
+        eq_det.append(f"Sektor terkuat: {secs[0]['label']} ({_sg(secs[0]['pct'])}), terlemah: {secs[-1]['label']} ({_sg(secs[-1]['pct'])})")
+    hl_eq = _find_headline(news, [r"\bstock", r"\bnasdaq\b", r"\bnvidia\b", r"\bs&p\b", r"\bdow\b"], prefer_rule_id=("ai_tech_rally" if avg_eq >= 0 else "ai_tech_rout"))
+    if hl_eq:
+        eq_det.append(f"Berita terkait: «{hl_eq}»")
+    stages.append({"title": eq_head, "details": eq_det})
+
+    # Stage 6: Crypto & Stablecoin Liquidity
+    btc_px, btc_p = _px(q, "btc"), _p(q, "btc")
+    eth_p, sol_p = _p(q, "eth"), _p(q, "sol")
+    c_verb = "Menguat" if (btc_p or 0) > 1.0 else ("Terkoreksi" if (btc_p or 0) < -1.0 else "Konsolidasi")
+    cr_head = f"Pasar Kripto {c_verb}: Likuiditas & Sentimen ({fng['value']} {fng['label']})" if fng.get("ok") else f"Pasar Kripto {c_verb}"
+    cr_det = []
+    if sc.get("ok"):
+        cr_det.append(f"Pasokan stablecoin global US$ {sc['total_bil']:.2f} Miliar (7H: {sc['delta_7d_bil']:+.2f}B / {sc['delta_7d_pct']:+.2f}%)")
+    if btc_px is not None:
+        cr_det.append(f"BTC ${_px(q, 'btc'):,.0f} ({_sg(btc_p)}), ETH {_sg(eth_p)}, SOL {_sg(sol_p)}")
+    ctop = sorted([c for c in (report.get("crypto_top") or []) if c.get("symbol") not in {"BTC", "ETH", "SOL"}], key=lambda x: abs(x.get("pct_24h") or 0), reverse=True)
+    if ctop:
+        cr_det.append(f"Top mover 24J: {ctop[0]['symbol']} ({ctop[0]['pct_24h']:+.2f}%)")
+    stages.append({"title": cr_head, "details": cr_det})
+
+    # Stage 7: Indonesia Impact (IHSG & Rupiah)
+    ihsg_px, ihsg_p = _px(q, "ihsg"), _p(q, "ihsg")
+    idr_px, idr_p = _px(q, "usdidr"), _p(q, "usdidr")
+    id_head = (
+        f"Dampak ke Indonesia: IHSG {ihsg_px:,.0f} ({_sg(ihsg_p)}) & USD/IDR Rp {idr_px:,.0f}"
+        if (ihsg_px and idr_px) else "Dampak ke Pasar Indonesia (IHSG & Rupiah)"
+    )
+    id_det = []
+    if ecb.get("ok") and ecb.get("IDR"):
+        id_det.append(f"Spot Rp {idr_px:,.0f} ({_sg(idr_p)}) · Ref Resmi ECB Rp {ecb['IDR']:,.0f} ({ecb['date']})")
+    coal = fred.get("coal") or {}
+    cpo = fred.get("cpo") or {}
+    if coal.get("ok") and cpo.get("ok"):
+        id_det.append(f"Komoditas ekspor (FRED {coal['date'][:7]}): Batubara ${coal['price']:,.1f}/t ({coal['pct']:+.1f}% m/m), CPO ${cpo['price']:,.1f}/t ({cpo['pct']:+.1f}% m/m)")
+    stages.append({"title": id_head, "details": id_det or ["Pasar domestik memantau arus asing & stabilitas BI."]})
+
+    blocks = []
+    for st in stages:
+        b = [st["title"]] + st["details"]
+        blocks.append("\n".join(b))
+    flow_text = f"GLOBAL Market Review\n{date_hdr}\n\n" + "\n↓\n".join(blocks)
+    return stages, flow_text
+
+
 def build_narrative(report: dict, tz) -> dict:
-    """Assemble full dynamic narrative, SEBAB->DAMPAK chains, action guide, and WhatsApp broadcast."""
+    """Assemble full dynamic narrative, vertical arrow-flow chain, action guide, and WhatsApp broadcast."""
     q = report["quotes"]
     roro = report["roro"]
     events = report.get("events") or []
 
-    # 1) Prioritize 1 top global macro-causal event (e.g. BOJ/Fed/Tariffs/Inflation),
-    # then always include all 6 core cross-asset chains (Equities, Rates, Oil, Gold, Crypto, Indonesia)
     chains: list[dict] = []
     for ev in events:
         if ev["id"] in {
@@ -502,7 +660,8 @@ def build_narrative(report: dict, tz) -> dict:
         if len(chains) >= 7:
             break
 
-    # Dynamic headline
+    flow_stages, flow_text = _build_flow_stages(report, tz)
+
     if events and events[0].get("status") == "CONFIRMED":
         headline = events[0]["label"].upper()
     elif abs(_p(q, "spx") or 0) >= 1.2:
@@ -526,7 +685,6 @@ def build_narrative(report: dict, tz) -> dict:
     if llm and llm.get("regime_brief"):
         regime_brief = llm["regime_brief"]
 
-    # Action guide
     score = roro["score"]
     cal = report.get("calendar") or []
     btc_px = _px(q, "btc")
@@ -543,35 +701,22 @@ def build_narrative(report: dict, tz) -> dict:
         f"Agenda Penentu: {cal[0]['event']} ({cal[0]['when']} WIB)." if cal else "Pantau rilis data makro AS & pernyataan pejabat bank sentral.",
     ]
 
-    # Build WhatsApp / Telegram broadcast text matching GMR_24Nov2026.md
-    now = dt.datetime.now(tz)
-    date_id = f"{DAYS[now.weekday()]} {now.day} {MONTHS[now.month - 1]} {now.year}, {now:%H:%M} WIB"
-    tags = []
-    for ev in events[:3]:
-        tags.append(ev["label"])
-    if not tags:
-        tags = ["Cross-Asset Monitor", f"RORO {score:+d}"]
+    tags = [ev["label"] for ev in events[:3]] or ["Cross-Asset Monitor", f"RORO {score:+d}"]
 
-    lines = [
-        f"🚨 *GLOBAL MARKET FLASH: {headline}* 🚨",
-        f"_{date_id} | Office of the Chief Macro & Cross-Asset Strategist_",
+    wa_lines = [
+        flow_text,
         "",
-        f"Rezim Pasar: {roro['emoji']} *{roro['regime'].upper()} (Indeks RORO: {score:+d})*",
-        f"Narasi Utama: *{' | '.join(tags)}*",
-        "", SEP, "🔗 *RANTAI SENTIMEN GLOBAL (SEBAB ➔ DAMPAK)*", SEP, "",
+        SEP,
+        f"🚦 *Rezim RORO:* {roro['emoji']} *{roro['regime']} ({score:+d})*",
+        "🎯 *PANDUAN AKSI CEPAT:*",
     ]
-    for i, ch in enumerate(chains[:7]):
-        lines += [
-            f"{NUM[i]} *{ch['title']}*",
-            f"➔ *SEBAB:* {ch['cause']}",
-            f"➔ *DAMPAK:* {ch['effect']}",
-            "",
-        ]
-    lines += [SEP, "🎯 *PANDUAN AKSI CEPAT:*"]
     for g in guide:
         head_g, _, tail_g = g.partition(": ")
-        lines.append(f"• *{head_g}:* {tail_g}")
-    lines += [SEP, "_Data live: Yahoo Finance, CoinGecko, Finnhub, NewsAPI, FRED, RSS. Analisis kausal otomatis, bukan nasihat investasi._"]
+        wa_lines.append(f"• *{head_g}:* {tail_g}")
+    wa_lines += [
+        SEP,
+        "_Sumber resmi: FRED (St. Louis Fed), Yahoo Finance, CoinGecko, DeFiLlama, Frankfurter (ECB), Finnhub, NewsAPI, RSS Penerbit. Bukan nasihat investasi._",
+    ]
 
     return {
         "headline": headline,
@@ -579,7 +724,9 @@ def build_narrative(report: dict, tz) -> dict:
         "retrospective_1w": _build_retrospective(report),
         "pillars": _build_pillars(report),
         "chains": chains[:7],
+        "flow_stages": flow_stages,
+        "flow_text": flow_text,
         "action_guide": guide,
         "tags": tags,
-        "wa_text": "\n".join(lines),
+        "wa_text": "\n".join(wa_lines),
     }

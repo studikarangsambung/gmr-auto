@@ -14,8 +14,10 @@ from gmr.data import (
     fetch_all_quotes,
     fetch_calendar,
     fetch_crypto_markets,
+    fetch_ecb_fx,
     fetch_fng,
     fetch_fred_data,
+    fetch_stablecoin_liquidity,
 )
 from gmr.narrative import build_narrative
 from gmr.news import fetch_news_and_events
@@ -57,9 +59,11 @@ def build_report() -> dict:
     apply_crypto_overlay(quotes, crypto_markets)
     fng = fetch_fng()
     fred = fetch_fred_data()
+    stablecoins = fetch_stablecoin_liquidity()
+    ecb_fx = fetch_ecb_fx()
     derived = compute_derived_metrics(quotes, fred)
     calendar = fetch_calendar(tz)
-    news, events, finviz_board = fetch_news_and_events(quotes=quotes)
+    news, events = fetch_news_and_events(quotes=quotes)
 
     def _sector_quad(p1: float | None, p5: float | None) -> str:
         if p1 is None or p5 is None:
@@ -109,6 +113,17 @@ def build_report() -> dict:
     projections = build_projections(quotes, roro, events)
     scenarios = build_scenarios(quotes, roro, calendar, events)
 
+    sources_meta = [
+        {"name": "St. Louis Fed (FRED)", "role": "Net Liquidity (WALCL/TGA/RRP), TIPS Real Yield, HY Spread, NFCI, CPI/PCE, Coal/CPO"},
+        {"name": "Yahoo Finance", "role": "Indeks Ekuitas Global, 8 Sector ETF, DXY, Treasury Yields, Komoditas & Histori 60H"},
+        {"name": "CoinGecko & Alternative.me", "role": "Harga Kripto 24/7 (Top 15 Non-Stablecoin) & Crypto Fear & Greed Index"},
+        {"name": "DeFiLlama API", "role": "Pasokan Stablecoin Global (USDT, USDC, Total & Perubahan 7H)"},
+        {"name": "Frankfurter (ECB)", "role": "Kurs Referensi Resmi Bank Sentral Eropa (USD/IDR, JPY, EUR, CNY)"},
+        {"name": "Finnhub API & NewsAPI", "role": "Berita Pasar Global & Indonesia Terverifikasi + Tag Kausalitas"},
+        {"name": "RSS Penerbit Resmi", "role": "CNBC, MarketWatch, CoinDesk, Google News, CNBC Indonesia"},
+        {"name": "Fair Economy JSON", "role": "Kalender Ekonomi High/Medium Impact (WIB)"},
+    ]
+
     now = dt.datetime.now(tz)
     report = {
         "generated_at": now.isoformat(timespec="seconds"),
@@ -120,15 +135,17 @@ def build_report() -> dict:
         "crypto_top": crypto_markets.get("coins", []),
         "fng": fng,
         "fred": fred,
+        "stablecoins": stablecoins,
+        "ecb_fx": ecb_fx,
         "energy_spread": derived["energy_spread"],
         "us_2s10s_bps": derived["us_2s10s_bps"],
         "roro": roro,
         "news": news,
         "events": events,
-        "finviz_board": finviz_board,
         "calendar": calendar,
         "projections": projections,
         "scenarios": scenarios,
+        "sources_meta": sources_meta,
     }
     report["narrative"] = build_narrative(report, tz)
     return report
@@ -149,6 +166,19 @@ def _dashboard_block(r: dict) -> str:
     )
     fng = r.get("fng") or {}
     fng_line = f"Fear&Greed: {fng['value']} ({fng['label']})" if fng.get("ok") else "Fear&Greed: n/a"
+    fred = r.get("fred") or {}
+    nliq = fred.get("net_liquidity") or {}
+    real_y = fred.get("real_yield_10y") or {}
+    hy = fred.get("hy_spread") or {}
+    sc = r.get("stablecoins") or {}
+
+    macro_lines = [
+        "Likuiditas & Kredit (FRED/DeFiLlama)",
+        (f"Fed NetLiq: ${nliq['net_bil']:,.1f}B ({nliq['chg_4w_bil']:+.1f}B 4M · {nliq['state']})" if nliq.get("ok") else "Fed NetLiq: n/a"),
+        (f"Real 10Y  : {real_y['value']:.2f}% ({real_y['date']})" if real_y.get("ok") else "Real 10Y  : n/a"),
+        (f"HY Spread : {hy['value']*100:.0f} bps ({hy['date']})" if hy.get("ok") else "HY Spread : n/a"),
+        (f"Stablecoin: ${sc['total_bil']:.2f}B ({sc['delta_7d_bil']:+.2f}B / {sc['delta_7d_pct']:+.2f}% 7H)" if sc.get("ok") else "Stablecoin: n/a"),
+    ]
 
     lines = [
         "Kurs & Risk",
@@ -157,6 +187,8 @@ def _dashboard_block(r: dict) -> str:
         _fmt_row("USD/JPY", q.get("usdjpy"), "{:,.2f}"),
         _fmt_row("VIX", q.get("vix")),
         y_line,
+        "",
+        *macro_lines,
         "",
         "🛢️ Komoditas",
         _fmt_row("Brent", q.get("brent"), prefix="$"),
@@ -341,8 +373,22 @@ def render_telegram(r: dict) -> list[str]:
 
     messages = _chunk_lines(msg1, TG_LIMIT)
 
-    # Message 2: SEBAB -> DAMPAK Broadcast (Telegram HTML)
-    messages.extend(_chunk_lines(_wa_to_html(nar["wa_text"]), TG_LIMIT))
+    # Message 2: Vertical arrow-flow (↓) Rantai Sentimen + Panduan Aksi
+    flow_html_blocks = []
+    for st in nar.get("flow_stages") or []:
+        det_lines = "\n".join(e(d) for d in st.get("details") or [])
+        flow_html_blocks.append(f"<b>{e(st['title'])}</b>\n{det_lines}" if det_lines else f"<b>{e(st['title'])}</b>")
+    if flow_html_blocks:
+        guide_html = "\n".join(f"• <b>{e(g.partition(': ')[0])}:</b> {e(g.partition(': ')[2])}" for g in nar["action_guide"])
+        msg2_html = (
+            f"<b>GLOBAL Market Review</b>\n"
+            f"<i>(Update: {e(r['generated_wib'])})</i>\n\n"
+            + "\n<b>↓</b>\n".join(flow_html_blocks)
+            + f"\n\n<b>🎯 PANDUAN AKSI CEPAT</b>\n{guide_html}"
+        )
+        messages.extend(_chunk_lines(msg2_html, TG_LIMIT))
+    else:
+        messages.extend(_chunk_lines(_wa_to_html(nar["wa_text"]), TG_LIMIT))
 
     # Message 3: Projections + Calendar + Top Headlines + Web Link
     proj_lines = "\n".join(

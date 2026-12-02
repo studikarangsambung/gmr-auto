@@ -78,6 +78,8 @@ IHSG ditutup di 5,476 (+1.52%) dan kurs USD/IDR di Rp 18,300 (+0.28%). Arus asin
 
 ### Pemicu Berita Kausal Terdeteksi (Live Engine)
 
+- **Risiko Pasokan Minyak / Geopolitik Timur Tengah** `[CONFIRMED]` → Brent/WTI (BULLISH), Inflasi (VOLATIL)
+  - *Headline:* Senate Democrats move to curb Iran war funds as oil slips past U.S. blockade (CNBC Markets)
 - **Reli Sektor AI & Semikonduktor** `[CONFIRMED]` → Nasdaq (BULLISH), S&P 500 (BULLISH)
   - *Headline:* Shares of neocloud companies are soaring amid promising news in the AI infrastructure space (MarketWatch)
 - **Pelemahan Yen & Risk-On Ekuitas Asia** `[CONFIRMED]` → Nikkei (BULLISH), USD/JPY (BULLISH)
@@ -181,6 +183,7 @@ Narasi Utama: *Reli Sektor AI & Semikonduktor | Pelemahan Yen & Risk-On Ekuitas 
 ➔ *DAMPAK:* Rupiah tercatat tertekan melemah di Rp 18,300/USD dan IHSG menguat ke 5,476; emiten perbankan sensitif terhadap arus asing, sementara sektor komoditas mengikuti harga batubara & CPO.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚦 *Rezim RORO:* 🟡 *Netral / Transisi (-8)*
 🎯 *PANDUAN AKSI CEPAT:*
 • *Saham / Ekuitas:* Wait & see; fokus pada kualitas fundamental.
 • *Emas:* Pantau stabilisasi di atas $3,551 sebelum akumulasi bertahap.
@@ -188,5 +191,5 @@ Narasi Utama: *Reli Sektor AI & Semikonduktor | Pelemahan Yen & Risk-On Ekuitas 
 • *Valas / IDR & IHSG:* Pantau arah DXY & imbal hasil US Treasury; perhatikan saham perbankan & komoditas.
 • *Agenda Penentu:* ISM Services PMI (Thu 03 Dec 22:00 WIB).
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-_Data live: Yahoo Finance, CoinGecko, Finnhub, NewsAPI, FRED, RSS. Analisis kausal otomatis, bukan nasihat investasi._
+_Sumber resmi: FRED (St. Louis Fed), Yahoo Finance, CoinGecko, DeFiLlama, Frankfurter (ECB), Finnhub, NewsAPI, RSS Penerbit. Bukan nasihat investasi._
 ```

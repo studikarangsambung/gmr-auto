@@ -2,10 +2,8 @@ name: GMR - Refresh Dashboard & Berita Live
 
 on:
   schedule:
-    # Setiap jam pada menit sepi (:13) di hari kerja agar tidak terkena throttling cron GitHub
-    - cron: "13 * * * 1-5"
-    # Akhir pekan: tiap 3 jam (pasar kripto & berita tetap berjalan 24/7)
-    - cron: "23 */3 * * 0,6"
+    # Berjalan tiap 30 menit (24/7) sebagai fallback cloud; Windows Task Scheduler memicu workflow_dispatch agar real-time
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
