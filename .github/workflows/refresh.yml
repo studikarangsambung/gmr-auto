@@ -2,8 +2,8 @@ name: GMR - Refresh Dashboard & Berita Live
 
 on:
   schedule:
-    # Berjalan tiap 30 menit (24/7) sebagai fallback cloud; Windows Task Scheduler memicu workflow_dispatch agar real-time
-    - cron: "*/30 * * * *"
+    # Off-peak hourly cloud cron; Windows Task Scheduler (tiap 20m + AtLogOn) memicu workflow_dispatch
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:

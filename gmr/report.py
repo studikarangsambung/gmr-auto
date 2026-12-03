@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from gmr.data import (
     SECTOR_KEYS,
     apply_crypto_overlay,
+    apply_fx_and_brent_overlay,
     compute_derived_metrics,
     fetch_all_quotes,
     fetch_calendar,
@@ -61,6 +62,7 @@ def build_report() -> dict:
     fred = fetch_fred_data()
     stablecoins = fetch_stablecoin_liquidity()
     ecb_fx = fetch_ecb_fx()
+    apply_fx_and_brent_overlay(quotes, ecb_fx)
     derived = compute_derived_metrics(quotes, fred)
     calendar = fetch_calendar(tz)
     news, events = fetch_news_and_events(quotes=quotes)

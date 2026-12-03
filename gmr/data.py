@@ -459,7 +459,35 @@ def fetch_stablecoin_liquidity() -> dict:
 
 
 def fetch_ecb_fx() -> dict:
-    """Fetch European Central Bank official daily FX reference via Frankfurter API."""
+    """Fetch 90-day European Central Bank FX series via Frankfurter API (with /latest fallback)."""
+    try:
+        start_date = (dt.date.today() - dt.timedelta(days=90)).isoformat()
+        r = requests.get(
+            f"https://api.frankfurter.app/{start_date}..?from=USD&to=IDR,JPY,EUR,CNY",
+            headers=HEADERS,
+            timeout=12,
+        )
+        r.raise_for_status()
+        j = r.json()
+        rates_by_date = sorted((j.get("rates") or {}).items())
+        if rates_by_date:
+            latest_date, latest_rates = rates_by_date[-1]
+            series = {
+                ccy: [(d, float(vals[ccy])) for d, vals in rates_by_date if vals.get(ccy) is not None]
+                for ccy in ("IDR", "JPY")
+            }
+            return {
+                "ok": True,
+                "date": latest_date,
+                "IDR": latest_rates.get("IDR"),
+                "JPY": latest_rates.get("JPY"),
+                "EUR": latest_rates.get("EUR"),
+                "CNY": latest_rates.get("CNY"),
+                "series": series,
+                "source": "Frankfurter ECB",
+            }
+    except Exception:
+        pass
     try:
         r = requests.get(
             "https://api.frankfurter.app/latest?from=USD&to=IDR,JPY,EUR,CNY",
@@ -480,6 +508,55 @@ def fetch_ecb_fx() -> dict:
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:120], "source": "Frankfurter ECB"}
+
+
+def apply_fx_and_brent_overlay(quotes: dict, ecb_fx: dict) -> None:
+    """Replace distorted Yahoo IDR=X history with ECB Frankfurter FX and roll-adjust Brent BZ=F via BNO."""
+    idr_series = (ecb_fx or {}).get("series", {}).get("IDR") or []
+    if (ecb_fx or {}).get("ok") and len(idr_series) >= 2:
+        vals = [c for _, c in idr_series]
+        price = float(vals[-1])
+        prev = float(vals[-2])
+        ref_5d = float(vals[-6]) if len(vals) >= 6 else float(vals[0])
+        ref_20d = float(vals[-21]) if len(vals) >= 21 else float(vals[0])
+        vol_20d = None
+        tail = vals[-21:]
+        if len(tail) >= 5:
+            rets = [(tail[i] / tail[i - 1] - 1.0) * 100.0 for i in range(1, len(tail))]
+            if len(rets) >= 3:
+                vol_20d = round(statistics.stdev(rets), 3)
+        q = quotes.get("usdidr") or {"symbol": "IDR=X", "label": "USD/IDR"}
+        q.update({
+            "ok": True,
+            "price": price,
+            "prev": prev,
+            "chg": price - prev,
+            "pct": (price / prev - 1.0) * 100.0 if prev else None,
+            "pct_5d": (price / ref_5d - 1.0) * 100.0 if ref_5d else None,
+            "pct_20d": (price / ref_20d - 1.0) * 100.0 if ref_20d else None,
+            "vol_20d": vol_20d,
+            "ts": int(time.time()),
+            "stale": False,
+            "source": "Frankfurter ECB",
+            "history": [{"date": d, "close": round(c, 4)} for d, c in idr_series[-60:]],
+        })
+        quotes["usdidr"] = q
+
+    brent = quotes.get("brent") or {}
+    if brent.get("ok") and brent.get("pct") is not None:
+        bno = fetch_quote("BNO", include_history=False)
+        if bno.get("ok") and bno.get("pct") is not None and abs(brent["pct"] - bno["pct"]) > 2.0:
+            price = brent["price"]
+            pct = float(bno["pct"])
+            prev = price / (1.0 + pct / 100.0) if (1.0 + pct / 100.0) > 0 else brent.get("prev")
+            brent.update({
+                "pct": pct,
+                "prev": prev,
+                "chg": (price - prev) if prev else brent.get("chg"),
+                "source": "Yahoo BZ=F (roll-adj BNO)",
+            })
+            if bno.get("pct_5d") is not None and abs((brent.get("pct_5d") or 0) - bno["pct_5d"]) > 2.5:
+                brent["pct_5d"] = float(bno["pct_5d"])
 
 
 def compute_derived_metrics(quotes: dict, fred: dict) -> dict:

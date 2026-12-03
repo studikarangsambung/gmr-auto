@@ -207,7 +207,7 @@ CAUSAL_RULES = [
         "label_id": "Tekanan Valuasi & Aksi Jual Sektor AI / Chip",
         "severity": 2,
         "must_match_any": [r"nvidia", r"\bnvda\b", r"anthropic", r"semiconductor", r"\bchip", r"\bai\b"],
-        "context_match_any": [r"rout", r"plunge", r"selloff", r"sell-off", r"slump", r"drop", r"fall", r"tumble", r"bubble", r"capex", r"probe", r"ban", r"below ipo"],
+        "context_match_any": [r"rout", r"plunge", r"selloff", r"sell-off", r"slump", r"drop", r"fall", r"tumble", r"bubble", r"capex", r"probe", r"ban", r"below ipo", r"sink", r"fear", r"subpoena", r"contradict", r"weak"],
         "exclude_any": [],
         "cause_id": "Kekhawatiran valuasi, belanja modal (capex) besar, atau aksi ambil untung menekan saham AI & chip",
         "mechanism_id": "Dana institusional berputar keluar dari saham teknologi berbeta tinggi menuju sektor defensif & value",
@@ -224,7 +224,7 @@ CAUSAL_RULES = [
         "severity": 2,
         "must_match_any": [r"nvidia", r"\bnvda\b", r"anthropic", r"semiconductor", r"\bchip", r"\bai\b"],
         "context_match_any": [r"surge", r"rally", r"soar", r"jump", r"rebound", r"beat", r"boom", r"climb", r"gain", r"menguat", r"melonjak"],
-        "exclude_any": [],
+        "exclude_any": [r"sink", r"plunge", r"drop", r"fall", r"fear", r"weak", r"subpoena", r"contradict"],
         "cause_id": "Katalis positif korporasi AI dan permintaan komputasi memicu aksi beli pada saham semikonduktor",
         "mechanism_id": "Selera risiko teknologi kembali menguat mengangkat indeks Nasdaq dan S&P 500",
         "impacts": [

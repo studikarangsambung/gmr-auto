@@ -65,7 +65,7 @@
       <div class="flex flex-col items-start sm:items-end gap-1.5">
         <div class="font-mono-code text-[11px] text-zinc-400 border border-zinc-800 bg-zinc-950 px-3 py-1.5 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>SERVER: <span id="last-updated" class="text-amber-400">Memuat...</span></span>
+          <span>SERVER: <span id="last-updated" class="text-amber-400">Memuat...</span> <span id="server-fresh-badge" class="text-[10px]"></span></span>
         </div>
         <div class="font-mono-code text-[10px] text-zinc-500 flex flex-wrap items-center gap-3">
           <span id="browser-live-ts">LIVE API: menyambung...</span>
@@ -697,9 +697,28 @@ function renderOfficialNews() {
     </div>`).join("");
 }
 
+function updateFreshnessBadge() {
+  const el = document.getElementById("server-fresh-badge");
+  if (!el || !REPORT?.generated_at) return;
+  const ageMin = Math.round((Date.now() - Date.parse(REPORT.generated_at)) / 60000);
+  if (isNaN(ageMin)) { el.textContent = ""; return; }
+  if (ageMin <= 90) {
+    el.textContent = `(fresh ${Math.max(0, ageMin)}m)`;
+    el.className = "text-[10px] text-emerald-400 font-bold";
+  } else if (ageMin <= 120) {
+    el.textContent = `(${ageMin}m lalu)`;
+    el.className = "text-[10px] text-amber-400";
+  } else {
+    const hrs = (ageMin / 60).toFixed(1);
+    el.textContent = `(stale ${hrs}j)`;
+    el.className = "text-[10px] text-rose-400 font-bold";
+  }
+}
+
 function renderAll() {
   if (!REPORT) return;
   document.getElementById("last-updated").textContent = REPORT.generated_wib || REPORT.generated_at || "-";
+  updateFreshnessBadge();
   renderMacroCards();
   renderMacroHistoryChart(activeMacroKey);
   renderBreadthAndLiquidity();
@@ -709,19 +728,29 @@ function renderAll() {
   renderOfficialNews();
 }
 
+async function fetchJsonFirst(urls) {
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: "no-store" });
+      if (r.ok) return await r.json();
+    } catch (_) {}
+  }
+  return null;
+}
+
 async function fetchReportLive() {
   try {
     const t = Date.now();
-    const [rRes, nRes] = await Promise.all([
-      fetch(`report.json?t=${t}`, { cache: "no-store" }),
-      fetch(`news.json?t=${t}`, { cache: "no-store" }).catch(() => null),
+    const rawBase = "https://raw.githubusercontent.com/studikarangsambung/gmr-auto/main/docs";
+    const [rj, nj] = await Promise.all([
+      fetchJsonFirst([`${rawBase}/report.json?t=${t}`, `report.json?t=${t}`]),
+      fetchJsonFirst([`${rawBase}/news.json?t=${t}`, `news.json?t=${t}`]),
     ]);
-    if (rRes.ok) {
-      REPORT = await rRes.json();
+    if (rj) {
+      REPORT = rj;
       NEWS_DATA = { events: REPORT.events || [], news: REPORT.news || [], sources_meta: REPORT.sources_meta || [] };
     }
-    if (nRes && nRes.ok) {
-      const nj = await nRes.json();
+    if (nj) {
       NEWS_DATA = {
         events: nj.events || NEWS_DATA.events,
         news: nj.news || NEWS_DATA.news,
@@ -736,11 +765,12 @@ async function fetchReportLive() {
 
 async function pollDirectOfficialAPIs() {
   try {
+    const start14 = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
     const [cgRes, fngRes, scRes, ecbRes] = await Promise.all([
       fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=1&price_change_percentage=24h,7d").catch(() => null),
       fetch("https://api.alternative.me/fng/?limit=2").catch(() => null),
       fetch("https://stablecoins.llama.fi/stablecoins?includePrices=false").catch(() => null),
-      fetch("https://api.frankfurter.app/latest?from=USD&to=IDR,JPY,EUR,CNY").catch(() => null),
+      fetch(`https://api.frankfurter.app/${start14}..?from=USD&to=IDR,JPY,EUR,CNY`).catch(() => null),
     ]);
     if (!REPORT) return;
     if (cgRes && cgRes.ok) {
@@ -789,8 +819,23 @@ async function pollDirectOfficialAPIs() {
     }
     if (ecbRes && ecbRes.ok) {
       const ej = await ecbRes.json();
-      if (ej?.rates?.IDR) {
-        REPORT.ecb_fx = { ok: true, date: ej.date, IDR: ej.rates.IDR, JPY: ej.rates.JPY };
+      const entries = Object.entries(ej?.rates || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      if (entries.length >= 1) {
+        const [dtLatest, lastRates] = entries[entries.length - 1];
+        if (lastRates?.IDR) {
+          REPORT.ecb_fx = { ok: true, date: dtLatest, IDR: lastRates.IDR, JPY: lastRates.JPY, EUR: lastRates.EUR, CNY: lastRates.CNY };
+        }
+        const idrPts = entries.filter(([, v]) => v?.IDR).map(([, v]) => Number(v.IDR));
+        if (idrPts.length >= 2 && REPORT.quotes?.usdidr) {
+          const cur = idrPts[idrPts.length - 1];
+          const prev = idrPts[idrPts.length - 2];
+          const ref5 = idrPts[Math.max(0, idrPts.length - 6)];
+          REPORT.quotes.usdidr.price = cur;
+          REPORT.quotes.usdidr.prev = prev;
+          REPORT.quotes.usdidr.chg = cur - prev;
+          REPORT.quotes.usdidr.pct = (cur / prev - 1) * 100;
+          REPORT.quotes.usdidr.pct_5d = (cur / ref5 - 1) * 100;
+        }
       }
     }
     const nowWib = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" });
