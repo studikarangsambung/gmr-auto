@@ -1,7 +1,7 @@
 # GLOBAL MARKET REVIEW & CROSS-ASSET STRATEGY
 **MEMORANDUM INSTITUSIONAL | GMR-AUTO LIVE RESEARCH**  
-**Edisi:** Thursday, 03 Dec 2026 14:46 WIB  
-**Rezim Pasar:** 🟡 **NETRAL / TRANSISI (Indeks RORO: -23)**  
+**Edisi:** Friday, 04 Dec 2026 07:04 WIB  
+**Rezim Pasar:** 🟡 **NETRAL / TRANSISI (Indeks RORO: -16)**  
 **Web Live:** https://studikarangsambung.github.io/gmr-auto/  
 
 ---
@@ -10,105 +10,107 @@
 
 ```text
 Kurs & Risk
-DXY       : 104.97        (+0.13%) ▬
-USD/IDR   : 18,412        (+0.28%) ▲
-USD/JPY   : 160.90        (+0.12%) ▬
-VIX       : 18.38         (-4.57%) ▼
-US10Y     : 5.076% (+2.2 bps) ▲
+DXY       : 105.05        (+0.20%) ▬
+USD/IDR   : 18,405        (-0.04%) ▬
+USD/JPY   : 160.87        (+0.18%) ▬
+VIX       : 18.46         (+0.44%) ▲
+US10Y     : 5.076% (-0.0 bps) ▬
 
 Likuiditas & Kredit (FRED/DeFiLlama)
-Fed NetLiq: $5,829.1B (+88.3B 4M · Ekspansi Kuat)
-Real 10Y  : 2.88% (2026-12-01)
-HY Spread : 351 bps (2026-12-01)
-Stablecoin: $281.40B (-0.88B / -0.31% 7H)
+Fed NetLiq: $5,774.1B (-16.4B 4M · Kontraksi Ringan)
+Real 10Y  : 2.91% (2026-12-02)
+HY Spread : 348 bps (2026-12-02)
+Stablecoin: $280.50B (-1.79B / -0.64% 7H)
 
 🛢️ Komoditas
-Brent     : $92.26        (+1.10%) ▲
-WTI Oil   : $86.91        (-0.09%) ▬
+Brent     : $90.22        (-3.07%) ▼
+WTI Oil   : $84.39        (-2.99%) ▼
 Batubara  : $158.8/t (+3.2% m/m · 2026-10) ▲
 CPO       : $1,087.4/t (-4.0% m/m · 2026-10) ▼
-Emas      : $3,692.7      (+0.36%) ▲
-Tembaga   : $5.69/lb      (+1.86%) ▲
-E.Spread  : ln(WTI/Coal)=-0.603 (Δ-3.26%)
+Emas      : $3,755.9      (+2.08%) ▲
+Tembaga   : $5.68/lb      (+1.58%) ▲
+E.Spread  : ln(WTI/Coal)=-0.632 (Δ-6.20%)
 
 Pasar Regional
 Nikkei    : 61,610        (+1.61%) ▲
-Hang Seng : 22,519        (-0.64%) ▼
+Hang Seng : 22,537        (-0.56%) ▼
 STI       : 5,015         (+0.85%) ▲
-IHSG      : 5,431         (-0.07%) ▬
+IHSG      : 5,413         (-0.39%) ▼
 
 US Equities
-S&P 500   : 7,401         (-0.04%) ▬
-Nasdaq    : 24,689        (-0.45%) ▼
-Dow Jones : 51,257        (+0.63%) ▲
-NVDA      : $151.72       (-3.16%) ▼
-ANT       : $111.78       (+0.92%) ▲
+S&P 500   : 7,406         (+0.06%) ▬
+Nasdaq    : 24,773        (+0.34%) ▲
+Dow Jones : 51,157        (-0.20%) ▬
+NVDA      : $150.57       (-0.76%) ▼
+ANT       : $121.04       (+8.28%) ▲
 
 Crypto (24/7)
-BTC       : $56,178       (-6.40%) ▼
-ETH       : $1,576.2      (-5.72%) ▼
-SOL       : $66.69        (-8.29%) ▼
-Fear&Greed: 13 (Extreme Fear)
+BTC       : $52,878       (-10.36%) ▼
+ETH       : $1,614.1      (-2.08%) ▼
+SOL       : $68.83        (-2.39%) ▼
+Fear&Greed: 6 (Extreme Fear)
 
-🚦 Rezim RORO: 🟡 Netral / Transisi (-23)
-Indeks RORO berada di -23 (Netral / Transisi). Narasi berita dominan: The Fed Hawkish / Suku Bunga Tinggi Lebih Lama, Tekanan Valuasi & Aksi Jual Sektor AI / Chip, Risiko Pasokan Minyak / Geopolitik Timur Tengah. S&P 500 -0.04%, DXY +0.13%, dan Bitcoin -6.40%.
+🚦 Rezim RORO: 🟡 Netral / Transisi (-16)
+Indeks RORO berada di -16 (Netral / Transisi). Narasi berita dominan: Ekonomi & Manufaktur AS Solid (ISM / JOLTS), Tekanan Valuasi & Aksi Jual Sektor AI / Chip, Tekanan Outflow ETF & Likuidasi Kripto. S&P 500 +0.06%, DXY +0.20%, dan Bitcoin -10.36%.
 ```
 
 ---
 
 ## 2. RETROSPEKTIF PASAR SEPEKAN TERAKHIR (5H / 7H)
 
-- Ekuitas AS (5 Hari): S&P 500 bergerak +2.78%, Nasdaq +4.03%, Dow +2.48% dan Nvidia -2.36% (5H).
-- Suku Bunga & Valas (5 Hari): US10Y kini di 5.076% (+3.51% 5H), DXY 104.97 (+1.26% 5H), USD/JPY +1.06%.
-- Komoditas (5 Hari): Emas Spot +4.44% ($3,693/oz), Brent +8.47% ($92.26/bbl), Batubara IMF $158.8/t (+3.2% m/m).
-- Kripto & Indonesia (7 Hari/5 Hari): Bitcoin -6.28% ke $56,178 (rata-rata F&G 7H: 12.7); IHSG +3.60% ke 5,431 dengan USD/IDR +0.39%.
+- Ekuitas AS (5 Hari): S&P 500 bergerak +3.11%, Nasdaq +5.03%, Dow +1.94% dan Nvidia +0.85% (5H).
+- Suku Bunga & Valas (5 Hari): US10Y kini di 5.076% (+4.70% 5H), DXY 105.05 (+1.33% 5H), USD/JPY +1.00%.
+- Komoditas (5 Hari): Emas Spot +6.22% ($3,756/oz), Brent +2.22% ($90.22/bbl), Batubara IMF $158.8/t (+3.2% m/m).
+- Kripto & Indonesia (7 Hari/5 Hari): Bitcoin -12.45% ke $52,878 (rata-rata F&G 7H: 11.9); IHSG +3.26% ke 5,413 dengan USD/IDR +0.06%.
 
 ---
 
 ## 3. SINTESIS MAKRO GLOBAL, BERITA & NARASI KAUSAL
 
 ### Bank Sentral & Dinamika Makro
-Tema utama berita saat ini: The Fed Hawkish / Suku Bunga Tinggi Lebih Lama. Target Fed Funds di 4.00% (2026-12-02). Core PCE YoY resmi FRED 3.26%.US10Y berada di 5.076% dan DXY di 104.97 (+0.13%).
+Tema utama berita saat ini: Ekonomi & Manufaktur AS Solid (ISM / JOLTS). Target Fed Funds di 4.00% (2026-12-03). Core PCE YoY resmi FRED 3.26%.US10Y berada di 5.076% dan DXY di 105.05 (+0.20%).
 
 ### Wall Street, AI & Rotasi Sektor
-S&P 500 di 7,401 (-0.04%), Nasdaq 24,689 (-0.45%), Dow 51,257 (+0.63%), VIX 18.38. Sektor terkuat: Healthcare (+1.69%), terlemah: Technology (-0.89%).
+S&P 500 di 7,406 (+0.06%), Nasdaq 24,773 (+0.34%), Dow 51,157 (-0.20%), VIX 18.46. Sektor terkuat: Technology (+1.84%), terlemah: Comm Services (-1.75%).
 
 ### Komoditas Energi, Logam Mulia & Industri
-Brent di $92.26/bbl (+1.10%), Emas spot $3,692.7/oz (+0.36%), dan Tembaga $5.69/lb (+1.86%).
+Brent di $90.22/bbl (-3.07%), Emas spot $3,755.9/oz (+2.08%), dan Tembaga $5.68/lb (+1.58%).
 
 ### Pasar Aset Kripto 24/7
-Bitcoin di $56,178 (-6.40% 24J / -6.28% 7H), ETH $1,576 (-5.72%), SOL $66.69 (-8.29%). Crypto Fear & Greed: 13 (Extreme Fear).
+Bitcoin di $52,878 (-10.36% 24J / -12.45% 7H), ETH $1,614 (-2.08%), SOL $68.83 (-2.39%). Crypto Fear & Greed: 6 (Extreme Fear).
 
 ### Ekonomi Indonesia & IHSG
-IHSG ditutup di 5,431 (-0.07%) dan kurs USD/IDR di Rp 18,412 (+0.28%). Arus asing dipengaruhi DXY, imbal hasil US Treasury, serta perkembangan isu indeks global & harga komoditas ekspor.
+IHSG ditutup di 5,413 (-0.39%) dan kurs USD/IDR di Rp 18,405 (-0.04%). Arus asing dipengaruhi DXY, imbal hasil US Treasury, serta perkembangan isu indeks global & harga komoditas ekspor.
 
 ### Pemicu Berita Kausal Terdeteksi (Live Engine)
 
-- **The Fed Hawkish / Suku Bunga Tinggi Lebih Lama** `[CONFIRMED]` → DXY (BULLISH), Emas (BEARISH), BTC (BEARISH), Nasdaq (BEARISH), USD/IDR (VOLATIL)
-  - *Headline:* Bitcoin falls under $58,000 on renewed 50bps Fed hike talk, Trump Media loan fallout (Finnhub (CoinDesk))
+- **Ekonomi & Manufaktur AS Solid (ISM / JOLTS)** `[CONFIRMED]` → US10Y (BULLISH), DXY (BULLISH), Emas (BEARISH), BTC (VOLATIL)
+  - *Headline:* The big November jobs report will be released Friday. Here's what to expect (CNBC Markets)
 - **Tekanan Valuasi & Aksi Jual Sektor AI / Chip** `[CONFIRMED]` → Nasdaq (BEARISH), Defensif (XLV/XLP) (BULLISH)
-  - *Headline:* U.S. says AI discoveries affect cryptography in use. Is bitcoin's math at risk (CoinDesk)
-- **Risiko Pasokan Minyak / Geopolitik Timur Tengah** `[CONFIRMED]` → Brent/WTI (BULLISH), Inflasi (VOLATIL)
-  - *Headline:* Oil rises for a third day as Gulf shipping attacks increase supply worries - Reuters (Finnhub (Reuters))
-- **Kajian Indeks MSCI & Arus Asing IHSG** `[WATCH]` → IHSG (VOLATIL)
-  - *Headline:* Bakom Buka Suara soal Perbincangan Prabowo dan Bos MSCI (CNBC Indonesia)
+  - *Headline:* Metaplanet expands to US and plunges 15%, Nvidia’s Chinese chips: Asia Express (Finnhub (Cointelegraph))
+- **Tekanan Outflow ETF & Likuidasi Kripto** `[CONFIRMED]` → BTC (BEARISH), Altcoins (BEARISH)
+  - *Headline:* Bitcoin crash nears $1.5T wipeout as Washington and Big Tech sound an encryption alarm - Yahoo Finance (Google News Macro)
+- **Reli Sektor AI & Semikonduktor** `[CONFIRMED]` → Nasdaq (BULLISH), S&P 500 (BULLISH)
+  - *Headline:* Micron’s stock is now a ‘buy’ — and more of Goldman Sachs’s new calls on the chip sector (MarketWatch)
 - **Kebijakan Bank Indonesia & Stabilitas Rupiah** `[WATCH]` → USD/IDR (VOLATIL), IHSG (VOLATIL)
-  - *Headline:* Pemprov Malut dan Bank Indonesia Perkuat Sinergi Jaga Stabilitas serta Akselerasi Ekonomi 2026 - Pemerintah Provinsi Maluku Utara (Google News ID)
+  - *Headline:* Bank Indonesia: Stabilitas sistem keuangan Sulawesi Tengah tetap terjaga - ANTARA News Sulteng (Google News ID)
+- **Arus Masuk Institusional & Reli Kripto** `[DIVERGENT]` → BTC (BULLISH), ETH/SOL (BULLISH)
+  - *Headline:* STRK jumps over 40% as Starknet unveils quantum-resistant L1 plans, adds Nikita Bier (Finnhub (Cointelegraph))
 
 ---
 
 ## 4. PERHITUNGAN KUANTITATIF RORO INDEX
 
-**Total Skor RORO:** `-23` → **🟡 Netral / Transisi**
+**Total Skor RORO:** `-16` → **🟡 Netral / Transisi**
 
 | Komponen | Bobot | Indikator Riil | Skor | Kontribusi |
 | :--- | :---: | :--- | :---: | :---: |
-| **US Equities** | 20% | avg indeks +0.05%, rotasi -1.94% | -18 | **-3.60** |
-| **Volatilitas (VIX)** | 15% | VIX 18.38 (-4.6%) | +19 | **+2.85** |
-| **Rates & Yield Curve** | 15% | US10Y 5.076% (+2.2 bps, 2s10s +24 bps) | -34 | **-5.10** |
-| **FX & Likuiditas** | 15% | DXY +0.13%, JPY +0.12% | -10 | **-1.50** |
-| **Komoditas** | 15% | Cu +1.86%, Au +0.36% | +31 | **+4.65** |
-| **Crypto & Sentimen** | 20% | BTC -6.40%, F&G 13 | -100 | **-20.00** |
+| **US Equities** | 20% | avg indeks +0.07%, rotasi +1.02% | +13 | **+2.60** |
+| **Volatilitas (VIX)** | 15% | VIX 18.46 (+0.4%) | +8 | **+1.20** |
+| **Rates & Yield Curve** | 15% | US10Y 5.076% (-0.0 bps, 2s10s +24 bps) | -23 | **-3.45** |
+| **FX & Likuiditas** | 15% | DXY +0.20%, JPY +0.18% | -15 | **-2.25** |
+| **Komoditas** | 15% | Cu +1.58%, Au +2.08% | +40 | **+6.00** |
+| **Crypto & Sentimen** | 20% | BTC -10.36%, F&G 6 | -100 | **-20.00** |
 
 ---
 
@@ -116,21 +118,21 @@ IHSG ditutup di 5,431 (-0.07%) dan kurs USD/IDR di Rp 18,412 (+0.28%). Arus asin
 
 | Skenario | Probabilitas | Pemicu Utama | Dampak Lintas Aset |
 | :--- | :---: | :--- | :--- |
-| **Base Case: Konsolidasi & Rotasi Selektif** | 55% | Rilis Average Hourly Earnings m/m (USD, Fri 04 Dec 20:30 WIB) sesuai konsensus; narasi «The Fed Hawkish / Suku Bunga Tinggi Lebih Lama» mereda bertahap. | S&P 500 7,290–7,512; BTC $53,931–$58,425; Emas $3,637–$3,748; USD/IDR Rp 18,320–Rp 18,522 |
-| **Bearish Risk: Pengetatan Likuiditas / Kejutan Hawkish** | 25% | Kejutan negatif pada Average Hourly Earnings m/m (USD, Fri 04 Dec 20:30 WIB) atau eskalasi berita hawkish/tarif menekan selera risiko. | S&P 500 7,068–7,290; BTC $50,560–$53,931; Emas $3,545–$3,674; USD/IDR Rp 18,504–Rp 18,743 |
-| **Bullish Relief: Disinflasi & Short-Covering** | 20% | Average Hourly Earnings m/m (USD, Fri 04 Dec 20:30 WIB) lebih jinak dari perkiraan atau sinyal dovish bank sentral memicu kembalinya likuiditas. | S&P 500 7,512–7,734; BTC $58,425–$61,796; Emas $3,748–$3,859; USD/IDR Rp 18,136–Rp 18,338 |
+| **Base Case: Konsolidasi & Rotasi Selektif** | 55% | Rilis Average Hourly Earnings m/m (USD, Fri 04 Dec 20:30 WIB) sesuai konsensus; narasi «Ekonomi & Manufaktur AS Solid (ISM / JOLTS)» mereda bertahap. | S&P 500 7,295–7,517; BTC $50,763–$54,993; Emas $3,700–$3,812; USD/IDR Rp 18,313–Rp 18,515 |
+| **Bearish Risk: Pengetatan Likuiditas / Kejutan Hawkish** | 25% | Kejutan negatif pada Average Hourly Earnings m/m (USD, Fri 04 Dec 20:30 WIB) atau eskalasi berita hawkish/tarif menekan selera risiko. | S&P 500 7,073–7,295; BTC $47,590–$50,763; Emas $3,606–$3,737; USD/IDR Rp 18,497–Rp 18,736 |
+| **Bullish Relief: Disinflasi & Short-Covering** | 20% | Average Hourly Earnings m/m (USD, Fri 04 Dec 20:30 WIB) lebih jinak dari perkiraan atau sinyal dovish bank sentral memicu kembalinya likuiditas. | S&P 500 7,517–7,739; BTC $54,993–$58,166; Emas $3,812–$3,925; USD/IDR Rp 18,129–Rp 18,331 |
 
 | Aset | Harga Saat Ini | Rentang Proyeksi 1P | Bias Taktikal | Catatan |
 | :--- | :---: | :---: | :--- | :--- |
-| **S&P 500** | 7,401 | 7,053 – 7,719 | NETRAL-SELEKTIF | Tren 5H +2.78%, rentang berbasis volatilitas 20H (2.02%/hari) |
-| **Dow Jones** | 51,257 | 49,504 – 53,314 | NETRAL-SELEKTIF | Rotasi ke sektor kesehatan & konsumsi pokok |
-| **Nasdaq Comp** | 24,689 | 22,833 – 25,796 | BEARISH / DEFENSIF | Valuasi saham teknologi sensitif terhadap yield |
-| **Nvidia (NVDA)** | $151.72 | $127.14 – $163.55 | BEARISH / DEFENSIF | Valuasi saham teknologi sensitif terhadap yield |
-| **Bitcoin (BTC)** | $56,178 | $52,286 – $58,052 | BEARISH / DEFENSIF | Likuiditas dolar mengetat menekan kripto |
-| **Emas (XAU/USD)** | $3,693 | $3,505 – $3,843 | NETRAL-SELEKTIF | Biaya peluang memegang emas meningkat |
-| **Brent Crude** | $92.26 | $88.04 – $98.42 | BULLISH TAKTIKAL | Harga minyak menguat terdorong premi pasokan |
-| **USD/IDR** | Rp 18,412 | Rp 18,317 – Rp 18,530 | RUPAH TERTEKAN | Tren 5H +0.39%, rentang berbasis volatilitas 20H (0.26%/hari) |
-| **IHSG (IDX)** | 5,431 | 5,293 – 5,559 | NETRAL-SELEKTIF | Tren 5H +3.60%, rentang berbasis volatilitas 20H (1.10%/hari) |
+| **S&P 500** | 7,406 | 7,108 – 7,766 | NETRAL-SELEKTIF | Bobot teknologi mendorong reli pasar luas |
+| **Dow Jones** | 51,157 | 49,559 – 52,984 | NETRAL-SELEKTIF | Rotasi ke sektor kesehatan & konsumsi pokok |
+| **Nasdaq Comp** | 24,773 | 23,329 – 26,301 | NETRAL-SELEKTIF | Tekanan jual terkonsentrasi di semikonduktor & AI |
+| **Nvidia (NVDA)** | $150.57 | $131.13 – $167.27 | NETRAL-SELEKTIF | Tekanan jual terkonsentrasi di semikonduktor & AI |
+| **Bitcoin (BTC)** | $52,878 | $48,056 – $55,200 | BEARISH / DEFENSIF | Menguji area support psikologis utama |
+| **Emas (XAU/USD)** | $3,756 | $3,579 – $3,935 | VOLATIL / KONSOLIDASI | Tekanan kenaikan yield & USD membatasi emas |
+| **Brent Crude** | $90.22 | $84.58 – $95.46 | VOLATIL / KONSOLIDASI | Harga minyak menguat terdorong premi pasokan |
+| **USD/IDR** | Rp 18,405 | Rp 18,311 – Rp 18,511 | STABIL-TERKAWAL | Tren 5H +0.06%, rentang berbasis volatilitas 20H (0.24%/hari) |
+| **IHSG (IDX)** | 5,413 | 5,268 – 5,551 | NETRAL-SELEKTIF | Tren 5H +3.26%, rentang berbasis volatilitas 20H (1.17%/hari) |
 
 ---
 
@@ -138,7 +140,6 @@ IHSG ditutup di 5,431 (-0.07%) dan kurs USD/IDR di Rp 18,412 (+0.28%). Arus asin
 
 | Waktu (WIB) | Wilayah | Agenda / Data Ekonomi | Perkiraan | Sebelumnya | Dampak |
 | :--- | :---: | :--- | :---: | :---: | :---: |
-| Thu 03 Dec 22:00 | USD | **ISM Services PMI** | 54.6 | 54.5 | Medium |
 | Fri 04 Dec 20:30 | USD | **Average Hourly Earnings m/m** | 0.3% | 0.4% | High |
 | Fri 04 Dec 20:30 | USD | **Non-Farm Employment Change** | 92K | 165K | High |
 | Fri 04 Dec 20:30 | USD | **Unemployment Rate** | 4.1% | 4.1% | High |
@@ -151,47 +152,47 @@ IHSG ditutup di 5,431 (-0.07%) dan kurs USD/IDR di Rp 18,412 (+0.28%). Arus asin
 
 ```markdown
 GLOBAL Market Review
-(Update Perdagangan: Kamis, 3 Desember 2026 · 14:46 WIB)
+(Update Perdagangan: Jumat, 4 Desember 2026 · 07:04 WIB)
 
-The Fed Hawkish / Suku Bunga Tinggi Lebih Lama
-Pejabat The Fed / ekspektasi FOMC mengarah pada sikap hawkish & suku bunga tinggi lebih lama
+Ekonomi & Manufaktur AS Solid (ISM / JOLTS)
+Data manufaktur ISM / lowongan kerja JOLTS AS mencerminkan aktivitas ekonomi yang tetap ekspansif
 Benchmark FRED: CPI AS 4.08% YoY | Core PCE 3.26% YoY | Pengangguran 4.1%
-Sumber: «Bitcoin falls under $58,000 on renewed 50bps Fed hike talk, Trump Media loan fallout» (Finnhub (CoinDesk))
+Sumber: «The big November jobs report will be released Friday. Here's what to expect» (CNBC Markets)
 ↓
-Kebijakan Moneter & Likuiditas: Ekspansi Kuat
-Fed Net Liquidity $5.83T (Δ4M +88.3B · Ekspansi Kuat)
-Fed Target 4.00% | Real Yield 10Y 2.88% | HY Spread 351 bps
+Kebijakan Moneter & Likuiditas: Kontraksi Ringan
+Fed Net Liquidity $5.77T (Δ4M -16.4B · Kontraksi Ringan)
+Fed Target 4.00% | Real Yield 10Y 2.91% | HY Spread 348 bps
 ↓
-US 10-Year Yield Melonjak +2.2 bps ke Level 5.076%
-Kurva 2s10s: +24.4 bps | VIX: 18.38 (-4.57%)
+US 10-Year Yield Stabil -0.0 bps ke Level 5.076%
+Kurva 2s10s: +24.4 bps | VIX: 18.46 (+0.44%)
 ↓
-Dolar AS Stabil (DXY 104.97 / +0.13%) Menggerakkan Komoditas
-Emas Spot menguat +0.36% ke level US$ 3,692.7 / troy oz
-Minyak Brent menguat +1.10% ke US$ 92.26/barel (WTI $86.91)
-Tembaga di US$ 5.69/lb (+1.86%)
+Dolar AS Menguat (DXY 105.05 / +0.20%) Menggerakkan Komoditas
+Emas Spot menguat +2.08% ke level US$ 3,755.9 / troy oz
+Minyak Brent turun -3.07% ke US$ 90.22/barel (WTI $84.39)
+Tembaga di US$ 5.68/lb (+1.58%)
 ↓
-Wall Street Ditutup Beragam: S&P 500 -0.04%, Nasdaq -0.45%, Dow +0.63%
-Pergerakan AI/Chip: Nvidia -3.16%, Anthropic +0.92%
-Sektor terkuat: Healthcare (+1.69%), terlemah: Technology (-0.89%)
-Berita terkait: «US lawmakers say top Nvidia lawyer contradicted Huang as tech boss set for public hearing -  (Google News Macro)»
+Wall Street Ditutup Beragam: S&P 500 +0.06%, Nasdaq +0.34%, Dow -0.20%
+Pergerakan AI/Chip: Nvidia -0.76%, Anthropic +8.28%
+Sektor terkuat: Technology (+1.84%), terlemah: Comm Services (-1.75%)
+Berita terkait: «Micron’s stock is now a ‘buy’ — and more of Goldman Sachs’s new calls on the chip sector (MarketWatch)»
 ↓
-Pasar Kripto Terkoreksi: Likuiditas & Sentimen (13 Extreme Fear)
-Pasokan stablecoin global US$ 281.40 Miliar (7H: -0.88B / -0.31%)
-BTC $56,178 (-6.40%), ETH -5.72%, SOL -8.29%
-Top mover 24J: ZEC (-11.35%)
+Pasar Kripto Terkoreksi: Likuiditas & Sentimen (6 Extreme Fear)
+Pasokan stablecoin global US$ 280.50 Miliar (7H: -1.79B / -0.64%)
+BTC $52,878 (-10.36%), ETH -2.08%, SOL -2.39%
+Top mover 24J: ZEC (+22.47%)
 ↓
-Dampak ke Indonesia: IHSG 5,431 (-0.07%) & USD/IDR Rp 18,412
-Spot Rp 18,412 (+0.28%) · Ref Resmi ECB Rp 18,412 (2026-12-02)
+Dampak ke Indonesia: IHSG 5,413 (-0.39%) & USD/IDR Rp 18,405
+Spot Rp 18,405 (-0.04%) · Ref Resmi ECB Rp 18,405 (2026-12-03)
 Komoditas ekspor (FRED 2026-10): Batubara $158.8/t (+3.2% m/m), CPO $1,087.4/t (-4.0% m/m)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🚦 *Rezim RORO:* 🟡 *Netral / Transisi (-23)*
+🚦 *Rezim RORO:* 🟡 *Netral / Transisi (-16)*
 🎯 *PANDUAN AKSI CEPAT:*
 • *Saham / Ekuitas:* Wait & see; fokus pada kualitas fundamental.
-• *Emas:* Pantau stabilisasi di atas $3,619 sebelum akumulasi bertahap.
-• *Kripto:* Pasang batas risiko di bawah $53,369 dan cermati berita likuiditas global (BOJ/Fed/ETF).
+• *Emas:* Pantau stabilisasi di atas $3,681 sebelum akumulasi bertahap.
+• *Kripto:* Pasang batas risiko di bawah $50,234 dan cermati berita likuiditas global (BOJ/Fed/ETF).
 • *Valas / IDR & IHSG:* Pantau arah DXY & imbal hasil US Treasury; perhatikan saham perbankan & komoditas.
-• *Agenda Penentu:* ISM Services PMI (Thu 03 Dec 22:00 WIB).
+• *Agenda Penentu:* Average Hourly Earnings m/m (Fri 04 Dec 20:30 WIB).
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 _Sumber resmi: FRED (St. Louis Fed), Yahoo Finance, CoinGecko, DeFiLlama, Frankfurter (ECB), Finnhub, NewsAPI, RSS Penerbit. Bukan nasihat investasi._
 ```
