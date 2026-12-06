@@ -1,6 +1,6 @@
 # GLOBAL MARKET REVIEW & CROSS-ASSET STRATEGY
 **MEMORANDUM INSTITUSIONAL | GMR-AUTO LIVE RESEARCH**  
-**Edisi:** Sunday, 06 Dec 2026 20:05 WIB  
+**Edisi:** Sunday, 06 Dec 2026 20:06 WIB  
 **Rezim Pasar:** 🟡 **NETRAL / TRANSISI (Indeks RORO: -2)**  
 **Web Live:** https://studikarangsambung.github.io/gmr-auto/  
 
@@ -51,7 +51,7 @@ SOL       : $61.59        (+13.97%) ▲
 Fear&Greed: 8 (Extreme Fear)
 
 🚦 Rezim RORO: 🟡 Netral / Transisi (-2)
-Indeks RORO berada di -2 (Netral / Transisi). Narasi berita dominan: Tekanan Valuasi & Aksi Jual Sektor AI / Chip, Reli Sektor AI & Semikonduktor, Tekanan Outflow ETF & Likuidasi Kripto. S&P 500 -1.47%, DXY +0.04%, dan Bitcoin +11.87%.
+Indeks RORO berada di -2 (Netral / Transisi). Narasi berita dominan: Tekanan Valuasi & Aksi Jual Sektor AI / Chip, Kebijakan Bank Indonesia & Stabilitas Rupiah, Reli Sektor AI & Semikonduktor. S&P 500 -1.47%, DXY +0.04%, dan Bitcoin +11.87%.
 ```
 
 ---
@@ -86,6 +86,8 @@ IHSG ditutup di 5,411 (-0.05%) dan kurs USD/IDR di Rp 18,407 (+0.01%). Arus asin
 
 - **Tekanan Valuasi & Aksi Jual Sektor AI / Chip** `[CONFIRMED]` → Nasdaq (BEARISH), Defensif (XLV/XLP) (BULLISH)
   - *Headline:* OpenAI and Anthropic say they are speeding up efforts to prevent cryptography attacks (CNBC Markets)
+- **Kebijakan Bank Indonesia & Stabilitas Rupiah** `[WATCH]` → USD/IDR (VOLATIL), IHSG (VOLATIL)
+  - *Headline:* Rupiah Melemah, DPR Pertanyakan Ketahanan Cadangan Devisa - Harian Jogja (Google News ID)
 - **Reli Sektor AI & Semikonduktor** `[DIVERGENT]` → Nasdaq (BULLISH), S&P 500 (BULLISH)
   - *Headline:* Bitcoin rebounds to $44,600 as OpenAI, Anthropic downplay encryption threat (Finnhub (CoinDesk))
 - **Tekanan Outflow ETF & Likuidasi Kripto** `[DIVERGENT]` → BTC (BEARISH), Altcoins (BEARISH)
@@ -152,7 +154,7 @@ IHSG ditutup di 5,411 (-0.05%) dan kurs USD/IDR di Rp 18,407 (+0.01%). Arus asin
 
 ```markdown
 GLOBAL Market Review
-(Update Perdagangan: Minggu, 6 Desember 2026 · 20:05 WIB)
+(Update Perdagangan: Minggu, 6 Desember 2026 · 20:06 WIB)
 
 Tekanan Valuasi & Aksi Jual Sektor AI / Chip
 Kekhawatiran valuasi, belanja modal (capex) besar, atau aksi ambil untung menekan saham AI & chip
