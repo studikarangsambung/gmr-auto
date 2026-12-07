@@ -90,8 +90,6 @@ IHSG ditutup di 5,411 (-0.05%) dan kurs USD/IDR di Rp 18,407 (+0.01%). Arus asin
   - *Headline:* Bitcoin’s Backers Race to Shore Up Defenses Amid Fears of AI-Powered Attack - WSJ (Google News Macro)
 - **Arus Masuk Institusional & Reli Kripto** `[CONFIRMED]` → BTC (BULLISH), ETH/SOL (BULLISH)
   - *Headline:* Peak fear: Bitcoin VIX surged way past its peak during the FTX collapse this week (Finnhub (CoinDesk))
-- **Kajian Indeks MSCI & Arus Asing IHSG** `[WATCH]` → IHSG (VOLATIL)
-  - *Headline:* Hasil Klasifikasi MSCI Membayangi Arah IHSG Pada 2027 - KONTAN (Google News ID)
 
 ---
 
@@ -114,9 +112,9 @@ IHSG ditutup di 5,411 (-0.05%) dan kurs USD/IDR di Rp 18,407 (+0.01%). Arus asin
 
 | Skenario | Probabilitas | Pemicu Utama | Dampak Lintas Aset |
 | :--- | :---: | :--- | :--- |
-| **Base Case: Konsolidasi & Rotasi Selektif** | 55% | Rilis ECB President-Designate Hernandez de Cos Speaks (EUR, Mon 07 Dec 20:30 WIB) sesuai konsensus; narasi «The Fed Dovish / Peluang Pemangkasan Suku Bunga» mereda bertahap. | S&P 500 7,188–7,407; BTC $44,728–$48,456; Emas $3,784–$3,899; USD/IDR Rp 18,315–Rp 18,517 |
-| **Bearish Risk: Pengetatan Likuiditas / Kejutan Hawkish** | 25% | Kejutan negatif pada ECB President-Designate Hernandez de Cos Speaks (EUR, Mon 07 Dec 20:30 WIB) atau eskalasi berita hawkish/tarif menekan selera risiko. | S&P 500 6,969–7,188; BTC $41,933–$44,728; Emas $3,688–$3,822; USD/IDR Rp 18,499–Rp 18,738 |
-| **Bullish Relief: Disinflasi & Short-Covering** | 20% | ECB President-Designate Hernandez de Cos Speaks (EUR, Mon 07 Dec 20:30 WIB) lebih jinak dari perkiraan atau sinyal dovish bank sentral memicu kembalinya likuiditas. | S&P 500 7,407–7,625; BTC $48,456–$51,251; Emas $3,899–$4,014; USD/IDR Rp 18,131–Rp 18,333 |
+| **Base Case: Konsolidasi & Rotasi Selektif** | 52% | Rilis Federal Funds Rate (USD, Thu 10 Dec 02:00 WIB) sesuai konsensus; narasi «The Fed Dovish / Peluang Pemangkasan Suku Bunga» mereda bertahap (±0.65σ). | S&P 500 7,108–7,486; BTC $42,993–$50,191; Emas $3,702–$3,981; USD/IDR Rp 18,332–Rp 18,482 |
+| **Bearish Risk: Pengetatan Likuiditas / Kejutan Hawkish** | 26% | Kejutan hawkish pada Federal Funds Rate (USD, Thu 10 Dec 02:00 WIB) menekan selera risiko (-0.5σ s.d. -1.75σ; Emas berbias safe-haven/stagflasi). | S&P 500 6,788–7,152; BTC $36,901–$43,823; Emas $3,734–$4,109; USD/IDR Rp 18,465–Rp 18,608 |
+| **Bullish Relief: Disinflasi & Short-Covering** | 22% | Federal Funds Rate (USD, Thu 10 Dec 02:00 WIB) lebih jinak / sinyal dovish memicu rebound likuiditas (+0.5σ s.d. +1.75σ). | S&P 500 7,443–7,806; BTC $49,361–$56,283; Emas $3,949–$4,216; USD/IDR Rp 18,206–Rp 18,349 |
 
 | Aset | Harga Saat Ini | Rentang Proyeksi 1P | Bias Taktikal | Catatan |
 | :--- | :---: | :---: | :--- | :--- |
@@ -129,6 +127,19 @@ IHSG ditutup di 5,411 (-0.05%) dan kurs USD/IDR di Rp 18,407 (+0.01%). Arus asin
 | **Brent Crude** | $91.57 | $86.41 – $95.86 | NETRAL-SELEKTIF | Tren 5H -4.28%, rentang berbasis volatilitas 20H (2.31%/hari) |
 | **USD/IDR** | Rp 18,407 | Rp 18,310 – Rp 18,510 | STABIL-TERKAWAL | Tren 5H +0.16%, rentang berbasis volatilitas 20H (0.24%/hari) |
 | **IHSG (IDX)** | 5,411 | 5,289 – 5,558 | NETRAL-SELEKTIF | Arus modal asing berpeluang kembali ke EM |
+
+### Validasi Kuantitatif & Walk-Forward Backtest (60H)
+- **Metode Skenario:** Volatilitas Aktual 20H (σ_1W) + VIX Implied (VIX/√52) + Event-Vol 1.15x
+- **Catatan Kalibrasi:** Kalibrasi volatilitas statistik & walk-forward 60H; bobot probabilitas berbasis RORO/VIX/F&G (non-CME FedWatch).
+- **Walk-Forward 60H (140 jendela uji):** Hit 1σ `59.3%` · Hit Envelope 3-Skenario `85.0%` · MAE `3.19%`
+- **Audit Log Forward:** 1 hari tercatat (mulai 2026-12-07; evaluasi matang T+7 hari)
+
+| Aset | σ 1P (Vol) | MA20 | Rentang 20H | Hit 1σ | Hit 3-Skenario | MAE |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **S&P 500** | ±3.99% | 7,358.00 | 6,910.39–7,619.38 | 68.6% | **91.4%** | 2.07% |
+| **Bitcoin** | ±11.89% | 57,824.13 | 43,018.34–64,893.95 | 51.4% | **71.4%** | 6.66% |
+| **Emas Spot** | ±5.57% | 3,766.71 | 3,515.40–4,114.50 | 48.6% | **88.6%** | 3.56% |
+| **USD/IDR** | ±0.62% | 18,283.20 | 18,062.00–18,412.00 | 68.6% | **88.6%** | 0.49% |
 
 ---
 

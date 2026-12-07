@@ -19,6 +19,7 @@ load_dotenv()
 
 from gmr.report import build_report, render_markdown, render_telegram  # noqa: E402
 from gmr.telegram import send_messages  # noqa: E402
+from gmr.validation import update_validation_log  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(ROOT, "docs")
@@ -26,6 +27,8 @@ DOCS = os.path.join(ROOT, "docs")
 
 def publish_static(report: dict) -> None:
     os.makedirs(DOCS, exist_ok=True)
+    val = report.setdefault("validation", {})
+    val["live_log"] = update_validation_log(os.path.join(DOCS, "validation_log.json"), report)
     with open(os.path.join(DOCS, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False)
 

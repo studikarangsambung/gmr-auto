@@ -22,8 +22,9 @@ from gmr.data import (
 )
 from gmr.narrative import build_narrative
 from gmr.news import fetch_news_and_events
-from gmr.projections import build_projections, build_scenarios
+from gmr.projections import build_projections, build_scenarios_with_meta
 from gmr.roro import compute_roro
+from gmr.validation import CORE_VAL_KEYS, compute_tech_levels, run_walkforward_backtest
 
 TG_LIMIT = 4000
 
@@ -113,7 +114,21 @@ def build_report() -> dict:
 
     roro = compute_roro(quotes, fng, us_2s10s_bps=derived["us_2s10s_bps"])
     projections = build_projections(quotes, roro, events)
-    scenarios = build_scenarios(quotes, roro, calendar, events)
+    scenarios, scenario_meta = build_scenarios_with_meta(
+        quotes, roro, calendar, events, fng=fng, fred=fred
+    )
+    tech_levels = {
+        k: compute_tech_levels(quotes[k])
+        for k in CORE_VAL_KEYS
+        if (quotes.get(k) or {}).get("ok")
+    }
+    backtest_60d = run_walkforward_backtest(quotes)
+    validation = {
+        "scenario_meta": scenario_meta,
+        "tech_levels": tech_levels,
+        "backtest_60d": backtest_60d,
+        "live_log": {},
+    }
 
     sources_meta = [
         {"name": "St. Louis Fed (FRED)", "role": "Net Liquidity (WALCL/TGA/RRP), TIPS Real Yield, HY Spread, NFCI, CPI/PCE, Coal/CPO"},
@@ -147,6 +162,7 @@ def build_report() -> dict:
         "calendar": calendar,
         "projections": projections,
         "scenarios": scenarios,
+        "validation": validation,
         "sources_meta": sources_meta,
     }
     report["narrative"] = build_narrative(report, tz)
@@ -301,6 +317,33 @@ def render_markdown(r: dict) -> str:
     for p in r["projections"]:
         md.append(f"| **{p['label']}** | {p['current']} | {p['range']} | {p['bias']} | {p['note']} |")
 
+    val = r.get("validation") or {}
+    bt = val.get("backtest_60d") or {}
+    sc_meta = val.get("scenario_meta") or {}
+    tech = val.get("tech_levels") or {}
+    llog = val.get("live_log") or {}
+    if bt.get("assets"):
+        md += [
+            "",
+            "### Validasi Kuantitatif & Walk-Forward Backtest (60H)",
+            f"- **Metode Skenario:** {sc_meta.get('method', '-')}",
+            f"- **Catatan Kalibrasi:** {sc_meta.get('disclaimer', '-')}",
+            f"- **Walk-Forward 60H ({bt.get('total_windows', 0)} jendela uji):** Hit 1σ `{bt.get('overall_hit_1s_pct')}%` · Hit Envelope 3-Skenario `{bt.get('overall_hit_env_pct')}%` · MAE `{bt.get('overall_mae_pct')}%`",
+            f"- **Audit Log Forward:** {llog.get('status_text', '-')}",
+            "",
+            "| Aset | σ 1P (Vol) | MA20 | Rentang 20H | Hit 1σ | Hit 3-Skenario | MAE |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ]
+        sig_tbl = sc_meta.get("sigma_table") or {}
+        for k, row in bt["assets"].items():
+            tl = tech.get(k) or {}
+            sg = (sig_tbl.get(k) or {}).get("sigma_1w_pct", row["avg_sigma_1w_pct"])
+            ma20 = f"{tl['ma20']:,.2f}" if tl.get("ok") else "-"
+            r20 = f"{tl['low_20d']:,.2f}–{tl['high_20d']:,.2f}" if tl.get("ok") else "-"
+            md.append(
+                f"| **{row['label']}** | ±{sg}% | {ma20} | {r20} | {row['hit_1s_pct']}% | **{row['hit_env_pct']}%** | {row['mae_pct']}% |"
+            )
+
     md += [
         "",
         "---",
@@ -398,6 +441,16 @@ def render_telegram(r: dict) -> list[str]:
         for p in r["projections"][:7]
     )
     tail = [f"<b>🎯 Proyeksi Rentang 1 Pekan</b>\n{proj_lines}"]
+
+    bt = (r.get("validation") or {}).get("backtest_60d") or {}
+    sc_meta = (r.get("validation") or {}).get("scenario_meta") or {}
+    if bt.get("total_windows"):
+        tail.append(
+            f"<b>📐 Validasi Walk-Forward 60H</b>\n"
+            f"• <b>Metode:</b> {e(sc_meta.get('method', 'Vol-Scaled + VIX'))}\n"
+            f"• <b>Akurasi Out-of-Sample ({bt['total_windows']} uji):</b> "
+            f"Hit 1σ <code>{bt['overall_hit_1s_pct']}%</code> · Hit 3-Skenario <code>{bt['overall_hit_env_pct']}%</code> · MAE <code>{bt['overall_mae_pct']}%</code>"
+        )
 
     if r.get("calendar"):
         icon = {"High": "🔴", "Medium": "🟠"}

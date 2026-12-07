@@ -256,6 +256,14 @@
             <div class="font-mono-code text-[10px] text-amber-500 uppercase tracking-wider mb-3">Matriks 3 Skenario Pekan Ini</div>
             <div id="scenario-list" class="space-y-3"></div>
           </div>
+
+          <div class="border border-zinc-900 bg-black/50 p-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="font-mono-code text-[10px] text-amber-500 uppercase tracking-wider">Validasi Kuantitatif &amp; Backtest 60H</div>
+              <span id="val-overall-badge" class="font-mono-code text-[10px] px-1.5 py-0.5 border border-emerald-500/40 text-emerald-400">-</span>
+            </div>
+            <div id="validation-panel" class="space-y-2.5 text-[11px] text-zinc-400"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -617,6 +625,44 @@ function renderCalendarAndScenarios() {
       <p class="text-[11px] text-zinc-400">${esc(s.trigger)}</p>
       <p class="font-mono-code text-[10px] text-emerald-400 mt-1">${esc(s.impact)}</p>
     </div>`).join("");
+
+  const val = REPORT?.validation || {};
+  const bt = val.backtest_60d || {};
+  const sm = val.scenario_meta || {};
+  const tech = val.tech_levels || {};
+  const llog = val.live_log || {};
+  const badgeEl = document.getElementById("val-overall-badge");
+  const panelEl = document.getElementById("validation-panel");
+  if (badgeEl && panelEl) {
+    badgeEl.textContent = bt.overall_hit_env_pct != null ? `Envelope Hit ${bt.overall_hit_env_pct}%` : "n/a";
+    const assets = Object.entries(bt.assets || {});
+    const rows = assets.map(([k, a]) => {
+      const sg = sm.sigma_table?.[k]?.sigma_1w_pct ?? a.avg_sigma_1w_pct;
+      const ma = tech[k]?.ok ? Number(tech[k].ma20).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "-";
+      return `<tr class="border-t border-zinc-900">
+        <td class="py-1.5 font-bold text-white">${esc(a.label)}</td>
+        <td class="py-1.5 text-right text-amber-400">±${sg}%</td>
+        <td class="py-1.5 text-right text-zinc-400">${esc(ma)}</td>
+        <td class="py-1.5 text-right text-zinc-300">${a.hit_1s_pct}%</td>
+        <td class="py-1.5 text-right font-bold text-emerald-400">${a.hit_env_pct}%</td>
+        <td class="py-1.5 text-right text-zinc-400">${a.mae_pct}%</td>
+      </tr>`;
+    }).join("");
+    panelEl.innerHTML = `
+      <div class="font-mono-code text-[10px] text-zinc-300">${esc(sm.method || "-")}</div>
+      <div class="text-[10px] text-zinc-500">Katalis: <span class="text-zinc-300">${esc(sm.catalyst || "-")}</span> · VIX 1W: <span class="text-zinc-300">${sm.vix_implied_1w_pct != null ? sm.vix_implied_1w_pct + "%" : "-"}</span> · Emas: <span class="text-zinc-300">${esc(sm.gold_regime || "-")}</span></div>
+      <div class="overflow-x-auto">
+        <table class="w-full font-mono-code text-[10px]">
+          <thead class="text-zinc-500">
+            <tr><th class="py-1 text-left">Aset</th><th class="py-1 text-right">σ 1P</th><th class="py-1 text-right">MA20</th><th class="py-1 text-right">Hit 1σ</th><th class="py-1 text-right">Env</th><th class="py-1 text-right">MAE</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="font-mono-code text-[10px] text-zinc-400 pt-1 border-t border-zinc-900">Audit Log: ${esc(llog.status_text || "-")}</div>
+      <div class="text-[10px] text-zinc-500">${esc(sm.disclaimer || "")}</div>
+    `;
+  }
 }
 
 function renderFlowAndBroadcast() {
