@@ -2,8 +2,8 @@
   "snapshots": [
     {
       "date": "2026-12-07",
-      "generated_wib": "Monday, 07 Dec 2026 12:06 WIB",
-      "roro_score": -13,
+      "generated_wib": "Monday, 07 Dec 2026 12:26 WIB",
+      "roro_score": -11,
       "catalyst": "Federal Funds Rate (USD, Thu 10 Dec 02:00 WIB)",
       "assets": {
         "spx": {
@@ -23,35 +23,35 @@
           ]
         },
         "btc": {
-          "price": 47431.0,
-          "sigma_1w_pct": 12.55,
+          "price": 47765.0,
+          "sigma_1w_pct": 12.85,
           "base": [
-            43562.97,
-            51299.03
+            43776.33,
+            51753.67
           ],
           "bear": [
-            37017.09,
-            44455.6
+            37026.27,
+            44696.79
           ],
           "bull": [
-            50406.4,
-            57844.91
+            50833.21,
+            58503.73
           ]
         },
         "gold": {
-          "price": 3790.5,
-          "sigma_1w_pct": 5.48,
+          "price": 3789.2,
+          "sigma_1w_pct": 5.47,
           "base": [
-            3655.55,
-            3925.45
+            3654.36,
+            3924.04
           ],
           "bear": [
-            3686.69,
-            4050.02
+            3685.48,
+            4048.51
           ],
           "bull": [
-            3894.31,
-            4153.83
+            3892.92,
+            4152.23
           ]
         },
         "usdidr": {
