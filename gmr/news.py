@@ -3,8 +3,9 @@
 Pulls real-time financial & macro news from:
   1. Finnhub API (general & crypto categories, using FINNHUB_API_KEY)
   2. NewsAPI (global macro EN + Indonesia IHSG/Rupiah ID, using NEWS_API_KEY)
-  3. 7 verified public RSS feeds (CNBC Markets, CNBC World, MarketWatch, CoinDesk,
-     Google News Macro, Google News Indonesia, CNBC Indonesia)
+  3. 8 verified public RSS feeds (CNBC Markets, CNBC World, MarketWatch, CoinDesk,
+     Google News Macro, Google News Indonesia, CNBC Indonesia, BACOOR NEWS)
+  4. BACOOR NEWS daily "Market in 24h" digest (#s9 Macro & Markets, 6h cached)
 
 Each headline is tagged with macro-causal transmission rules (e.g., BOJ rate hike ->
 Yen carry trade unwind -> BTC & Nasdaq bearish pressure) and cross-checked against
@@ -15,11 +16,13 @@ from __future__ import annotations
 import datetime as dt
 import email.utils
 import html as html_lib
+import json
 import os
 import re
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import requests
 
@@ -42,7 +45,11 @@ RSS_FEEDS = [
         "indonesia",
     ),
     ("CNBC Indonesia", "https://www.cnbcindonesia.com/market/rss", "indonesia"),
+    ("BACOOR NEWS", "https://news.bacoor.io/rss.xml", "crypto"),
 ]
+
+_BACOOR_CACHE_PATH = Path(__file__).resolve().parent.parent / ".cache" / "bacoor_digest.json"
+_BACOOR_CACHE_TTL = 6 * 3600
 
 CAUSAL_RULES = [
     {
@@ -499,27 +506,116 @@ def _fetch_rss(source: str, url: str, category: str, limit: int = 10) -> list[di
         r = requests.get(url, headers=HEADERS, timeout=12)
         r.raise_for_status()
         root = ET.fromstring(r.content)
+        is_bacoor = source.startswith("BACOOR")
+        src_type = "RSS Agregator AI" if is_bacoor else "RSS Penerbit"
         out = []
         for it in root.iter("item"):
             title = _clean_text(it.findtext("title") or "")
             link = (it.findtext("link") or "").strip()
             desc = _clean_text(it.findtext("description") or "")[:220]
             pub = it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date")
+            item_cat = category
+            if is_bacoor:
+                rss_cats = {_clean_text(c.text or "").lower() for c in it.findall("category") if c.text}
+                if "markets" in rss_cats:
+                    item_cat = "macro"
             if title:
                 out.append({
                     "source": source,
-                    "source_type": "RSS Penerbit",
+                    "source_type": src_type,
                     "title": title,
                     "summary": desc,
                     "link": link,
                     "ts": _parse_ts(pub),
-                    "category": category,
+                    "category": item_cat,
                 })
             if len(out) >= limit:
                 break
         return out
     except Exception:
         return []
+
+
+def _fetch_bacoor_daily_digest() -> list[dict]:
+    """Fetch latest BACOOR NEWS 'Market in 24h' (#s9 Macro & Markets) with 6h JSON cache.
+
+    Strictly respects robots.txt (Allow: /; never accesses /data/, /frag/, or /__).
+    """
+    cached: dict = {}
+    try:
+        if _BACOOR_CACHE_PATH.exists():
+            cached = json.loads(_BACOOR_CACHE_PATH.read_text(encoding="utf-8"))
+            if (
+                isinstance(cached, dict)
+                and cached.get("items")
+                and (time.time() - float(cached.get("fetched_at", 0))) < _BACOOR_CACHE_TTL
+            ):
+                return cached["items"]
+    except Exception:
+        cached = {}
+
+    try:
+        sm = requests.get("https://news.bacoor.io/news-sitemap.xml", headers=HEADERS, timeout=12)
+        sm.raise_for_status()
+        matches = re.findall(r"(https://news\.bacoor\.io/market-(\d{4}-\d{2}-\d{2})/)", sm.text)
+        if not matches:
+            return cached.get("items", []) if isinstance(cached, dict) else []
+
+        latest_url, date_str = max(matches, key=lambda pair: pair[1])
+        page = requests.get(latest_url, headers=HEADERS, timeout=12)
+        page.raise_for_status()
+        body = page.text
+
+        title_m = re.search(r"<title[^>]*>(.*?)</title>", body, re.S | re.I)
+        raw_title = _clean_text(title_m.group(1)) if title_m else f"Market in 24h ({date_str})"
+        title = re.sub(r"\s*\|\s*BACOOR NEWS\s*$", "", raw_title, flags=re.I).strip()
+
+        sec_m = re.search(
+            r'<h2\b[^>]*\bid=["\']s9["\'][^>]*>.*?</h2>(.*?)(?=<h[12]\b|</article|</main|</body>)',
+            body,
+            re.S | re.I,
+        )
+        summary = ""
+        if sec_m:
+            sec_html = re.sub(r"<svg\b.*?</svg>", "", sec_m.group(1), flags=re.S | re.I)
+            paras = [_clean_text(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", sec_html, re.S | re.I)]
+            paras = [re.sub(r"([+\-])\s+(\d)", r"\1\2", p) for p in paras if p]
+            summary = " · ".join(paras) if paras else _clean_text(sec_html)
+        if not summary:
+            meta_m = re.search(
+                r'<meta[^>]+name=["\']description["\'][^>]+content=["\'](.*?)["\']',
+                body,
+                re.S | re.I,
+            )
+            summary = _clean_text(meta_m.group(1)) if meta_m else ""
+
+        pub_m = re.search(
+            r'<meta[^>]+property=["\']article:published_time["\'][^>]+content=["\'](.*?)["\']',
+            body,
+            re.S | re.I,
+        )
+        pub_raw = pub_m.group(1).strip() if pub_m else f"{date_str}T00:00:00Z"
+
+        item = {
+            "source": "BACOOR NEWS (24h Digest)",
+            "source_type": "RSS Agregator AI",
+            "title": title,
+            "summary": summary[:280],
+            "link": f"{latest_url}#s9",
+            "ts": _parse_ts(pub_raw),
+            "category": "macro",
+        }
+        try:
+            _BACOOR_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _BACOOR_CACHE_PATH.write_text(
+                json.dumps({"fetched_at": int(time.time()), "items": [item]}, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
+        return [item]
+    except Exception:
+        return cached.get("items", []) if isinstance(cached, dict) else []
 
 
 def _dedupe(articles: list[dict]) -> list[dict]:
@@ -586,6 +682,7 @@ def fetch_news_and_events(
         ))
         for src, url, cat in RSS_FEEDS:
             tasks.append(pool.submit(_fetch_rss, src, url, cat, 10))
+        tasks.append(pool.submit(_fetch_bacoor_daily_digest))
         raw: list[dict] = []
         for t in tasks:
             raw.extend(t.result())
@@ -593,7 +690,11 @@ def fetch_news_and_events(
     cutoff = int(time.time()) - 72 * 3600
     fresh = [a for a in raw if a.get("ts", 0) >= cutoff]
     fresh.sort(key=lambda x: x["ts"], reverse=True)
-    articles = _dedupe(fresh)[:max_items]
+    deduped = _dedupe(fresh)
+    articles = deduped[:max_items]
+    digest = next((a for a in deduped if a.get("source") == "BACOOR NEWS (24h Digest)"), None)
+    if digest and digest not in articles and max_items > 0:
+        articles = articles[: max_items - 1] + [digest]
 
     now_ts = int(time.time())
     grouped: dict[str, dict] = {}

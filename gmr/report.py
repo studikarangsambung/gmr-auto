@@ -138,6 +138,7 @@ def build_report() -> dict:
         {"name": "Frankfurter (ECB)", "role": "Kurs Referensi Resmi Bank Sentral Eropa (USD/IDR, JPY, EUR, CNY)"},
         {"name": "Finnhub API & NewsAPI", "role": "Berita Pasar Global & Indonesia Terverifikasi + Tag Kausalitas"},
         {"name": "RSS Penerbit Resmi", "role": "CNBC, MarketWatch, CoinDesk, Google News, CNBC Indonesia"},
+        {"name": "BACOOR NEWS (RSS + 24h)", "role": "Radar berita kripto/keamanan & ringkasan Market in 24h (agregator AI)"},
         {"name": "Fair Economy JSON", "role": "Kalender Ekonomi High/Medium Impact (WIB)"},
     ]
 
