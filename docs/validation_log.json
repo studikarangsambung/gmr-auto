@@ -367,8 +367,8 @@
     },
     {
       "date": "2026-12-12",
-      "generated_wib": "Saturday, 12 Dec 2026 15:14 WIB",
-      "roro_score": 3,
+      "generated_wib": "Saturday, 12 Dec 2026 19:27 WIB",
+      "roro_score": 2,
       "catalyst": "Data makro AS, arah suku bunga bank sentral (Fed/BOJ) & sentimen AI",
       "assets": {
         "spx": {
@@ -388,19 +388,19 @@
           ]
         },
         "btc": {
-          "price": 47499.0,
-          "sigma_1w_pct": 11.21,
+          "price": 47659.0,
+          "sigma_1w_pct": 11.24,
           "base": [
-            44036.79,
-            50961.21
+            44177.51,
+            51140.49
           ],
           "bear": [
-            38177.66,
-            44835.76
+            38285.74,
+            44980.93
           ],
           "bull": [
-            50162.24,
-            56820.34
+            50337.07,
+            57032.26
           ]
         },
         "gold": {
