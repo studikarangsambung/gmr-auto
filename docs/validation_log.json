@@ -71,7 +71,31 @@
           ]
         }
       },
-      "evaluated": null
+      "evaluated": {
+        "eval_date": "2026-12-14",
+        "assets": {
+          "spx": {
+            "actual": 7066.17,
+            "hit": true,
+            "matched": "Base Case"
+          },
+          "btc": {
+            "actual": 47710.0,
+            "hit": true,
+            "matched": "Base Case"
+          },
+          "gold": {
+            "actual": 3756.4,
+            "hit": true,
+            "matched": "Base Case"
+          },
+          "usdidr": {
+            "actual": 18391.0,
+            "hit": true,
+            "matched": "Base Case"
+          }
+        }
+      }
     },
     {
       "date": "2026-12-08",
@@ -490,6 +514,79 @@
           "bull": [
             3840.11,
             4081.14
+          ]
+        },
+        "usdidr": {
+          "price": 18391.0,
+          "sigma_1w_pct": 0.49,
+          "base": [
+            18332.29,
+            18449.71
+          ],
+          "bear": [
+            18436.16,
+            18549.07
+          ],
+          "bull": [
+            18232.93,
+            18345.84
+          ]
+        }
+      },
+      "evaluated": null
+    },
+    {
+      "date": "2026-12-14",
+      "generated_wib": "Monday, 14 Dec 2026 06:37 WIB",
+      "roro_score": 1,
+      "catalyst": "Unemployment Rate (GBP, Tue 15 Dec 14:00 WIB)",
+      "assets": {
+        "spx": {
+          "price": 7066.17,
+          "sigma_1w_pct": 4.11,
+          "base": [
+            6877.26,
+            7255.08
+          ],
+          "bear": [
+            6557.57,
+            6920.86
+          ],
+          "bull": [
+            7211.48,
+            7574.77
+          ]
+        },
+        "btc": {
+          "price": 47710.0,
+          "sigma_1w_pct": 12.93,
+          "base": [
+            43700.4,
+            51719.6
+          ],
+          "bear": [
+            36914.93,
+            44625.69
+          ],
+          "bull": [
+            50794.31,
+            58505.07
+          ]
+        },
+        "gold": {
+          "price": 3756.4,
+          "sigma_1w_pct": 5.16,
+          "base": [
+            3630.51,
+            3882.29
+          ],
+          "bear": [
+            3465.89,
+            3707.98
+          ],
+          "bull": [
+            3853.24,
+            4095.33
           ]
         },
         "usdidr": {
