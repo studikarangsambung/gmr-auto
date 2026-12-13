@@ -440,8 +440,8 @@
     },
     {
       "date": "2026-12-13",
-      "generated_wib": "Sunday, 13 Dec 2026 17:13 WIB",
-      "roro_score": -3,
+      "generated_wib": "Sunday, 13 Dec 2026 20:34 WIB",
+      "roro_score": -7,
       "catalyst": "Unemployment Rate (GBP, Tue 15 Dec 14:00 WIB)",
       "assets": {
         "spx": {
@@ -461,19 +461,19 @@
           ]
         },
         "btc": {
-          "price": 47993.0,
-          "sigma_1w_pct": 12.96,
+          "price": 47730.0,
+          "sigma_1w_pct": 12.93,
           "base": [
-            43951.6,
-            52034.4
+            43717.92,
+            51742.08
           ],
           "bear": [
-            37112.3,
-            44884.23
+            36928.25,
+            44643.79
           ],
           "bull": [
-            51101.77,
-            58873.7
+            50816.21,
+            58531.75
           ]
         },
         "gold": {
